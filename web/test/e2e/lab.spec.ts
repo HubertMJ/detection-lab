@@ -289,7 +289,9 @@ test.describe("detection lab preview at /lab/", () => {
     const hero = page.locator("#lab-diagram pre.ascii-dg:not([hidden])");
     await expect(hero).toHaveCount(1);
     await expect(hero).toContainText("Cloudflare edge");
-    await expect(page.locator(".ascii-banner")).toBeVisible();
+    // On the grid the title is set large in the cell's font: no banner over it.
+    await expect(page.locator(".ascii-banner")).toHaveCount(0);
+    await expect(page.locator("main h1")).toBeVisible();
     // The incident's drawing arrives with the run, and plays to its incident.
     const inc = page.locator(".li pre.ascii-dg:not([hidden])");
     await expect(inc).toHaveCount(1);
@@ -341,8 +343,8 @@ test.describe("detection lab preview at /lab/", () => {
     await expect(page.locator("html")).toHaveClass(/ascii/);
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/ascii/);
-    // On a phone the way back is five taps on the banner over the title.
-    for (let i = 0; i < 5; i++) await page.locator(".ascii-banner").click();
+    // On a phone the way back is five taps on the title.
+    for (let i = 0; i < 5; i++) await page.locator("main h1").click();
     await expect(page.locator("html")).not.toHaveClass(/ascii/);
     expect(errors).toEqual([]);
   });
