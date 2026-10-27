@@ -57,7 +57,7 @@ const DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", 
 /** The live VM status strip. Rendered empty; lab-page.ts polls /cluster/api/lab/vm and fills it in
  * via updateVmStatus, so it reads as a live system rather than a mock-up. */
 function statusStrip(): HTMLElement {
-  return h("div", { class: "lab-vm-status", id: "lab-vm-status" },
+  return h("div", { class: "lab-vm-status", id: "lab-vm-status", "data-title": "vm" },
     h("span", { class: "lab-vm-status__dot", "data-state": "unknown" }),
     h("span", { class: "lab-vm-status__state" }, "checking VM…"),
     h("span", { class: "lab-vm-status__meta mono" }, ""));
@@ -104,7 +104,7 @@ function lifecycle(d: LabReplay): HTMLElement | null {
     h("li", { class: "lab-vm-step" },
       h("span", { class: "lab-vm-step__t" }, mmss(m.offset_s)),
       h("span", { class: "lab-vm-step__l" }, m.label)));
-  return h("ol", { class: "lab-vm-timeline", "aria-label": "VM run timeline" }, steps);
+  return h("ol", { class: "lab-vm-timeline", "aria-label": "VM run timeline", "data-title": "timeline" }, steps);
 }
 
 function ev(v: LabVariant, code: string): Record<string, string | number> | undefined {
@@ -148,7 +148,7 @@ function rawEvents(d: LabReplay, v: LabVariant): HTMLElement {
 
 function copyCard(d: LabReplay, v: LabVariant): HTMLElement {
   if (v.pending) {
-    return h("article", { class: "lab-vm-copy lab-vm-copy--pending" },
+    return h("article", { class: "lab-vm-copy lab-vm-copy--pending", "data-title": `copy ${v.n}` },
       h("header", { class: "lab-vm-copy__h" },
         h("span", { class: "lab-vm-copy__n mono" }, "—"),
         h("span", { class: "lab-vm-copy__c" }, `copy ${v.n}`)),
@@ -169,7 +169,7 @@ function copyCard(d: LabReplay, v: LabVariant): HTMLElement {
   const shaVal: (string | HTMLElement)[] = v.n === 1
     ? [h("a", { href: CANARY_SRC, title: v.sha256 }, shortHash(v.sha256))]
     : [h("span", { title: v.sha256 }, shortHash(v.sha256))];
-  return h("article", { class: "lab-vm-copy" },
+  return h("article", { class: "lab-vm-copy", "data-title": `copy ${v.n}` },
     h("header", { class: "lab-vm-copy__h" },
       h("span", { class: "lab-vm-copy__n mono" }, v.renamed),
       h("span", { class: "lab-vm-copy__c" }, `copy ${v.n}`)),
@@ -196,20 +196,20 @@ function copies(d: LabReplay): HTMLElement {
 function verdict(d: LabReplay): HTMLElement {
   if (d.live) {
     return h("div", { class: "lab-vm-verdict" },
-      h("div", { class: "lab-vm-tile" }, h("span", { class: "lab-vm-tile__n" }, "…"),
+      h("div", { class: "lab-vm-tile", "data-title": "verdict" }, h("span", { class: "lab-vm-tile__n" }, "…"),
         h("span", { class: "lab-vm-tile__c" }, "the rules' verdict appears when siem01 has judged this run, a few minutes after it ends")));
   }
   const n = d.variants.length;
   const hashCaught = d.variants.filter((v) => v.caught_by_hash).length;
   const behaviour = d.variants.filter((v) => v.findings.some((f) => !f.rule.startsWith("ioc-"))).length;
   const inc = d.incident?.opened_at_variant ?? null;
-  const tile = (cls: string, big: string, cap: string) =>
-    h("div", { class: `lab-vm-tile ${cls}` }, h("span", { class: "lab-vm-tile__n" }, big),
+  const tile = (cls: string, title: string, big: string, cap: string) =>
+    h("div", { class: `lab-vm-tile ${cls}`, "data-title": title }, h("span", { class: "lab-vm-tile__n" }, big),
       h("span", { class: "lab-vm-tile__c" }, cap));
   return h("div", { class: "lab-vm-verdict" },
-    tile("good", `${hashCaught} / ${n}`, "caught by the known-hash rule — only the copies whose hash is on the list"),
-    tile("", `${behaviour} / ${n}`, "caught by behaviour — persistence from /tmp and steady beaconing, whatever the hash"),
-    tile("crit", inc === null ? "—" : `copy ${inc}`, inc === null ? "no incident" : "where the incident opened"));
+    tile("good", "known hash", `${hashCaught} / ${n}`, "caught by the known-hash rule — only the copies whose hash is on the list"),
+    tile("", "behaviour", `${behaviour} / ${n}`, "caught by behaviour — persistence from /tmp and steady beaconing, whatever the hash"),
+    tile("crit", "incident", inc === null ? "—" : `copy ${inc}`, inc === null ? "no incident" : "where the incident opened"));
 }
 
 // ---- the animated replay (the "it really runs" moment) ----
@@ -334,7 +334,7 @@ function replay(d: LabReplay): HTMLElement | null {
   if (!reduce && !d.live) setTimeout(play, 400);
 
   const count = (n: HTMLElement, label: string) => h("div", { class: "lab-rp-c" }, n, h("span", { class: "lab-rp-c__l" }, label));
-  return h("section", { class: d.live ? "lab-rp lab-rp--live" : "lab-rp" },
+  return h("section", { class: d.live ? "lab-rp lab-rp--live" : "lab-rp", "data-title": "replay" },
     h("div", { class: "lab-rp-bar" }, playBtn, h("label", { class: "lab-rp-speedwrap small" }, "speed ", speedSel),
       scrub, clock),
     h("div", { class: "lab-rp-counts" }, count(cProc, "processes"), count(cEv, "events"), count(cDet, "detections"), count(cInc, "incidents")),

@@ -7,6 +7,7 @@
 // true), which labels itself as generated, not a run on real machines.
 
 import { setupAscii } from "./ascii";
+import { CELL, frame } from "./ascii/tui";
 import { sayHello } from "./console-hello";
 import labReplay from "./lib/lab-replay.json";
 import { byId } from "./lib/dom";
@@ -20,7 +21,10 @@ import { mountLabVm, updateVmStatus } from "./ui/lab-vm";
 
 document.documentElement.classList.add("js");
 setupThemeToggle();
-setupAscii("Detection lab");
+// ASCII mode here is a TUI on one character grid (src/tui/lab.css): the h1 is set large, no banner; the
+// field behind the page is the stylesheet's; the hero's figure gets a frame, and so do the run panel's
+// boxes and the steps, as they come (see frameBoxes).
+setupAscii("", { cell: CELL, background: false, grid: "#lab-diagram", extras: () => frameBoxes() });
 
 // A greeting for whoever opens the console, with the commit this image was built from.
 sayHello({ repo: "detection-lab", buildInfo: "/lab/build.json" });
@@ -254,6 +258,37 @@ function heroVm(real: boolean): void {
   link.href = "/cluster/#correlation";
   link.textContent = "the self-defending cluster";
   next.append(link, ", where real rules catch them.");
+}
+
+/** The boxes of the run panel and the steps, framed on the grid in ASCII mode. The panel's modules
+ * (ui/lab.ts, ui/lab-vm.ts, ui/lab-incident.ts) draw them, and draw them again as a run arrives or the
+ * visitor picks a copy, and a real run rewrites the steps: so each is framed when it comes, and framed
+ * again when a redraw takes its frame away. Returns what takes the frames away with the mode. */
+const BOXES = ".lab-steps > li, .lab-copy-card, .lab-rules, .lab-risk, .lab-incident, .lab-coverage, .lab-vm-status, .lab-run, .lab-rp, .lab-vm-timeline, .lab-vm-copy, .lab-vm-tile, .li-figure, .li-caption:not([hidden]), .li-rulecard";
+function frameBoxes(): () => void {
+  const main = byId("main");
+  const frames = new Map<HTMLElement, () => void>();
+  const sync = (): void => {
+    for (const [el, off] of frames) {
+      if (el.isConnected && el.matches(BOXES) && el.querySelector(":scope > .box__frame")) continue;
+      off();
+      frames.delete(el);
+    }
+    for (const el of main.querySelectorAll<HTMLElement>(BOXES)) if (!frames.has(el)) frames.set(el, frame(el));
+  };
+  sync();
+  // Only for a change that can bring or take a box: a box (or what holds one) come or gone, or shown
+  // or hidden. Not for the many that cannot: packets, flashes, frames redrawn, a feed's lines.
+  const boxy = (n: Node): boolean => n instanceof Element && (n.matches(BOXES) || !!n.querySelector(BOXES) || n.classList.contains("tui-box") || n.classList.contains("box__frame"));
+  const mo = new MutationObserver((records) => {
+    if (records.some((r) => (r.type === "attributes" ? boxy(r.target) || (r.target as Element).matches(".li-caption") : [...r.addedNodes, ...r.removedNodes].some(boxy)))) sync();
+  });
+  mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  return () => {
+    mo.disconnect();
+    for (const off of frames.values()) off();
+    frames.clear();
+  };
 }
 
 function start(): void {

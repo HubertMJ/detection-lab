@@ -19,7 +19,7 @@ function mmss(s: number): string {
 
 /** The control, rendered empty; updateRunControl fills it from each poll (and ticks the countdown). */
 export function runControl(): HTMLElement {
-  return h("div", { class: "lab-run", id: "lab-run-control", hidden: true },
+  return h("div", { class: "lab-run", id: "lab-run-control", hidden: true, "data-title": "run" },
     h("button", { type: "button", class: "btn btn--primary lab-run__btn", disabled: true }, "Start a real run now"),
     h("span", { class: "lab-run__msg small" }, ""));
 }

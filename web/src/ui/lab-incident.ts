@@ -284,7 +284,7 @@ export function incidentStory(d: LabReplay): HTMLElement | null {
   };
 
   // ---------- mount ----------
-  const figure = h("figure", { class: "li-figure" });
+  const figure = h("figure", { class: "li-figure", "data-title": "four copies, one address" });
   figure.append(drawing(wide()), drawing(narrow()));
   const status = h("p", { class: "ld-status li-status", "aria-live": "polite" });
   const cap = h("div", { class: "ld-caption li-caption", hidden: true });
@@ -425,7 +425,7 @@ export function incidentStory(d: LabReplay): HTMLElement | null {
 /** The monitor's query, line by line with its plain words, and the hash rule's for contrast. */
 function ruleCard(ioc: CopyBeacon | undefined): HTMLElement {
   const row = (code: string, words: string): HTMLElement[] => [h("code", {}, code), h("span", {}, words)];
-  return h("aside", { class: "li-rulecard", "aria-label": "The rule that links the copies" },
+  return h("aside", { class: "li-rulecard", "aria-label": "The rule that links the copies", "data-title": "the rule that links them" },
     h("div", { class: "li-rulecard__words" },
       h("p", { class: "li-rulecard__eyebrow" }, "The rule that links them"),
       h("h4", { class: "li-rulecard__t" }, "One beacon, many binaries"),

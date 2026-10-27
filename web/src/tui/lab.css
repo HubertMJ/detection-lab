@@ -1,0 +1,278 @@
+/* The detection lab (/lab/) in ASCII mode (html.ascii): the grid itself and everything every page
+ * shares is src/ascii/tui.css, imported first; here only what this page has: the hero's figure, the
+ * run panel (the sample's replay, ui/lab.ts, or a run on the isolated VM, ui/lab-vm.ts with its
+ * incident drawing, ui/lab-incident.ts) and the steps. Every width in cells, every height in rows;
+ * the boxes lab-page.ts frames (.tui-box) carry their frame instead of a border. Linked after
+ * styles.css, so a rule here outranks one there of the same specificity. */
+
+@import "../ascii/tui.css";
+
+/* ---------- the grid inside the panel and the steps ---------- */
+/* Everything the panel and the steps draw, the same size, on the line, with no border, radius,
+ * padding, margin or fill of its own: the rules below give back what a component needs, in cells and
+ * rows. Not the drawings (their own size, ascii.css) and not the frames. */
+html.ascii :where(#lab-panel, #lab-steps) :not(svg, svg *, .ascii-dg-wrap, .ascii-dg-wrap *, .box__frame, .box__frame *) {
+  font-size: var(--cell); line-height: var(--row); letter-spacing: 0; font-weight: 400;
+  margin: 0; padding: 0; border: 0; background: none; min-height: 0; text-transform: none; opacity: 1; }
+html.ascii :is(#lab-panel, #lab-steps) .tui-box { padding: var(--row) calc(2 * var(--cw)); background: var(--bg); }
+html.ascii :is(#lab-panel, #lab-steps) :is(h3, h4, strong, b, .lab-title) { font-weight: 700; }
+html.ascii #lab-panel :is(code, .mono) { font-family: var(--font-mono); color: var(--text); }
+html.ascii #lab-panel .small, html.ascii #lab-steps p { color: var(--text-muted); }
+html.ascii #lab-panel :is(.btn, .lab-run__btn) { font-weight: 700; }
+html.ascii #lab-panel .btn--primary { background: var(--accent); color: var(--accent-ink); }
+html.ascii #lab-panel .btn--ghost { color: var(--accent); }
+html.ascii #lab-panel :is(.btn--ghost, .btn--primary):is(:hover, :focus-visible) { background: var(--text); color: var(--accent-ink); outline: none; }
+html.ascii #lab-panel .btn:disabled { color: var(--text-faint); background: none; }
+
+/* ---------- the hero's figure ---------- */
+/* It breaks out of the measure so the wide drawing has its columns on a desktop: as wide as the
+ * figure's columns, centred on the measure's axis by its own whole-cell offset. */
+html.ascii .lab-hero .lab-diagram { width: calc(var(--fig) * var(--cw)); max-width: none; margin: var(--row) 0 0 calc((var(--fig-left) - var(--left)) * var(--cw)); }
+/* The wide drawing needs its columns; narrower than that the tall one shows. */
+html.ascii .lab-diagram__svg--wide { display: none; }
+html.ascii .lab-diagram__svg--narrow { display: block; }
+@media (min-width: 1200px) { html.ascii .lab-diagram__svg--wide { display: block; } html.ascii .lab-diagram__svg--narrow { display: none; } }
+/* The wide drawing comes out a column wider than the columns it is asked for (a label past its last
+ * box): it may take the frame's blank inner column on the right, so it is drawn at the cell, whole. */
+@media (min-width: 1200px) { html.ascii .lab-diagram__art { margin-right: calc(-1 * var(--cw)); } }
+html.ascii .lab-diagram__foot { margin: var(--row) 0 0; color: var(--text-muted); }
+html.ascii .ld-legend { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); margin: 0 0 var(--row); font: inherit; }
+html.ascii .ld-legend__item { display: inline; gap: 0; font-size: var(--cell); line-height: var(--row); }
+/* The key's swatch, a block in the role's colour. */
+html.ascii .ld-legend__item::before { content: "■ "; width: auto; height: auto; border: 0; background: none; color: var(--role); }
+html.ascii .ld-status { min-height: calc(2 * var(--row)); font-size: var(--cell); line-height: var(--row); color: var(--text-muted); }
+@media (max-width: 760px) { html.ascii .ld-status { min-height: calc(4 * var(--row)); } }
+html.ascii .ld-status__what { color: var(--text); font-weight: 700; }
+
+/* ---------- the panel ---------- */
+/* No box of its own: its boxes sit on the measure, a row apart. */
+html.ascii #lab-panel .panel { padding: 0; border: 0; background: none; }
+html.ascii #lab-panel .lab { display: flex; flex-direction: column; gap: var(--row); }
+html.ascii #lab-panel .panel-title { color: var(--text-muted); text-transform: uppercase; }
+html.ascii #lab-panel .panel-title::before { content: "## "; color: var(--text-faint); }
+/* A box's own title is its frame's. */
+html.ascii #lab-panel :is(.lab-rules, .lab-coverage) > .panel-title { display: none; }
+html.ascii #lab-panel .lab-title::before { content: "## "; color: var(--text-faint); }
+html.ascii #lab-panel .lab-note { color: var(--text-muted); }
+/* A tag: its word in brackets, in its colour. */
+html.ascii #lab-panel .tag { color: var(--detect); font-weight: 700; text-transform: uppercase; }
+html.ascii #lab-panel .tag::before { content: "["; } html.ascii #lab-panel .tag::after { content: "]"; }
+html.ascii #lab-panel .tag--detect { color: var(--accent); }
+
+/* The sample's controls: the copies as [ #1 ] buttons, the box as [x]. */
+html.ascii #lab-panel .lab-controls { display: flex; flex-wrap: wrap; gap: 0 calc(4 * var(--cw)); }
+html.ascii #lab-panel .lab-picker { display: flex; flex-wrap: wrap; gap: 0 var(--cw); }
+html.ascii #lab-panel .lab-picker__btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+html.ascii #lab-panel .lab-rename { position: relative; display: inline-block; cursor: pointer; color: var(--text-muted); }
+html.ascii #lab-panel .lab-rename::before { content: "[ ]"; color: var(--accent); white-space: pre; }
+html.ascii #lab-panel .lab-rename:has(:checked)::before { content: "[x]"; }
+html.ascii #lab-panel .lab-rename:has(:focus-visible)::before { background: var(--accent); color: var(--accent-ink); }
+html.ascii #lab-panel .lab-rename__box { position: absolute; left: 0; top: 0; width: calc(3 * var(--cw)); height: var(--row); margin: 0; opacity: 0; appearance: none; -webkit-appearance: none; }
+
+/* The latest copy beside what the rules made of it; one above the other on a phone. */
+html.ascii #lab-panel .lab-grid { display: grid; gap: var(--row) calc(2 * var(--cw)); grid-template-columns: calc(38 * var(--cw)) minmax(0, 1fr); }
+@media (max-width: 799px) { html.ascii #lab-panel .lab-grid { grid-template-columns: minmax(0, 1fr); } }
+html.ascii #lab-panel .lab-copy-card .panel-title { margin-bottom: var(--row); }
+html.ascii #lab-panel .lab-kv { display: block; }
+html.ascii #lab-panel .lab-kv__row { display: grid; grid-template-columns: calc(9 * var(--cw)) minmax(0, 1fr); gap: 0 var(--cw); }
+html.ascii #lab-panel .lab-kv__row dt { color: var(--text-faint); }
+html.ascii #lab-panel .lab-kv__row[data-changed="true"] dd { color: var(--detect); font-weight: 700; }
+html.ascii #lab-panel .lab-kv__row[data-changed="true"] dt::before { content: "* "; color: var(--detect); }
+html.ascii #lab-panel .lab-rule-list { display: flex; flex-direction: column; gap: var(--row); }
+html.ascii #lab-panel .lab-rule-list > li { display: block; }
+html.ascii #lab-panel .lab-rule__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 calc(2 * var(--cw)); }
+html.ascii #lab-panel .lab-rule__title { font-weight: 700; color: var(--text); }
+html.ascii #lab-panel .lab-rule[data-fired="true"] .lab-rule__title::before { content: "▸ "; color: var(--detect); }
+html.ascii #lab-panel .lab-rule[data-fired="false"] .lab-rule__title::before { content: "  "; white-space: pre; }
+html.ascii #lab-panel .lab-hit { color: var(--text-faint); }
+html.ascii #lab-panel .lab-hit[data-hit="true"] { color: var(--detect); }
+
+/* The two risk meters, side by side; each a row of cells, filled in the meter's colour. */
+html.ascii #lab-panel .lab-outcome { display: flex; flex-direction: column; gap: var(--row); }
+html.ascii #lab-panel .lab-meters { display: grid; gap: var(--row) calc(2 * var(--cw)); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 799px) { html.ascii #lab-panel .lab-meters { grid-template-columns: minmax(0, 1fr); } }
+html.ascii #lab-panel .lab-risk__label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 calc(2 * var(--cw)); color: var(--text); }
+html.ascii #lab-panel .lab-risk__label code { display: block; color: var(--text-muted); }
+html.ascii #lab-panel .lab-risk__label strong { color: var(--detect); }
+html.ascii #lab-panel .lab-meter { position: relative; height: var(--row); margin: var(--row) 0;
+  background: repeating-linear-gradient(90deg, var(--frame) 0 6px, transparent 6px 8px) 0 50% / 100% 8px no-repeat; }
+html.ascii #lab-panel .lab-meter__fill { position: absolute; left: 0; top: 0; height: var(--row); transition: none;
+  background: repeating-linear-gradient(90deg, var(--detect) 0 6px, transparent 6px 8px) 0 50% / 100% 8px no-repeat; }
+html.ascii #lab-panel .lab-meter[data-over="true"] .lab-meter__fill { background-image: repeating-linear-gradient(90deg, var(--attack) 0 6px, transparent 6px 8px); }
+html.ascii #lab-panel .lab-meter__mark { position: absolute; top: 0; width: var(--cw); height: var(--row); background: none; transform: none; }
+html.ascii #lab-panel .lab-meter__mark::before { content: "│"; color: var(--text); }
+html.ascii #lab-panel .lab-incident__title { color: var(--text); font-weight: 700; margin-bottom: 0 !important; }
+html.ascii #lab-panel .lab-incident[data-open="true"] .lab-incident__title { color: var(--attack); }
+html.ascii #lab-panel .lab-takeaway { color: var(--text); }
+html.ascii #lab-panel .lab-takeaway strong { color: var(--accent); }
+
+/* Ground truth against findings: a table on the cells, its columns whole cells wide. */
+html.ascii #lab-panel .lab-table-wrap { overflow: visible; }
+html.ascii #lab-panel .lab-table { width: 100%; table-layout: fixed; border-collapse: collapse; border-spacing: 0; }
+html.ascii #lab-panel .lab-table :is(th, td) { padding: 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+html.ascii #lab-panel .lab-table th { color: var(--text-faint); text-transform: uppercase; font-weight: 400; }
+html.ascii #lab-panel .lab-table thead tr { height: calc(2 * var(--row)); }
+html.ascii #lab-panel .lab-table th:nth-child(1) { width: calc(11 * var(--cw)); }
+html.ascii #lab-panel .lab-table th:nth-child(3) { width: calc(10 * var(--cw)); }
+html.ascii #lab-panel .lab-table th:nth-child(4) { width: calc(15 * var(--cw)); }
+html.ascii #lab-panel .lab-table tr[data-gap="true"] td:nth-child(3) { color: var(--detect); font-weight: 700; }
+
+/* ---------- a run on the isolated VM ---------- */
+html.ascii #lab-panel .lab-vm-status { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
+html.ascii #lab-panel .lab-vm-status__dot { width: auto; height: auto; background: none; box-shadow: none; }
+html.ascii #lab-panel .lab-vm-status__dot::before { content: "●"; color: var(--text-muted); }
+html.ascii #lab-panel .lab-vm-status__dot[data-state="running"]::before { color: var(--good); }
+html.ascii #lab-panel .lab-vm-status__dot[data-state="unknown"]::before { color: var(--warning); }
+html.ascii #lab-panel .lab-vm-status__state { font-weight: 700; color: var(--text); }
+html.ascii #lab-panel .lab-vm-status__meta { color: var(--text-muted); }
+html.ascii #lab-panel .lab-run { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(2 * var(--cw)); }
+html.ascii #lab-panel .lab-run[hidden] { display: none; }
+html.ascii #lab-panel .lab-run__msg { display: block; flex: 1 1 calc(30 * var(--cw)); min-height: calc(2 * var(--row)); color: var(--text-muted); }
+html.ascii #lab-panel .lab-vm-hist { display: flex; gap: 0 var(--cw); color: var(--text-muted); }
+html.ascii #lab-panel .lab-vm-hist__dots { display: inline-flex; gap: 0; }
+html.ascii #lab-panel .lab-vm-hist__dot { width: auto; height: auto; background: none; }
+html.ascii #lab-panel .lab-vm-hist__dot::before { content: "■"; color: var(--good); }
+html.ascii #lab-panel .lab-vm-hist__dot[data-ok="false"]::before { color: var(--critical); }
+
+/* The replay: its bar, the counts on one row, the two feeds side by side, the copies' lanes. */
+html.ascii #lab-panel .lab-rp { display: flex; flex-direction: column; gap: var(--row); }
+html.ascii #lab-panel .lab-rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 calc(2 * var(--cw)); }
+html.ascii #lab-panel .lab-rp--live .lab-rp-bar { display: none; }
+html.ascii #lab-panel .lab-rp-speedwrap { display: inline-flex; gap: var(--cw); color: var(--text-muted); }
+html.ascii #lab-panel .lab-rp-speed { appearance: none; -webkit-appearance: none; height: var(--row); font: inherit; color: var(--accent); cursor: pointer; }
+html.ascii #lab-panel .lab-rp-speed:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+html.ascii #lab-panel .lab-rp-speed option { background: var(--bg); color: var(--text); }
+/* The scrubber: a dotted line, its thumb one cell. */
+html.ascii #lab-panel .lab-rp-scrub { appearance: none; -webkit-appearance: none; flex: 1 1 calc(20 * var(--cw)); min-width: calc(12 * var(--cw)); height: var(--row); cursor: pointer;
+  background: repeating-linear-gradient(90deg, var(--frame) 0 5px, transparent 5px 8px) 0 50% / 100% 1px no-repeat; }
+html.ascii #lab-panel .lab-rp-scrub::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--cw); height: var(--row); border: 0; border-radius: 0; background: var(--accent); }
+html.ascii #lab-panel .lab-rp-scrub::-moz-range-thumb { width: var(--cw); height: var(--row); border: 0; border-radius: 0; background: var(--accent); }
+html.ascii #lab-panel .lab-rp-scrub:focus-visible { outline: none; }
+html.ascii #lab-panel .lab-rp-scrub:focus-visible::-webkit-slider-thumb { background: var(--text); }
+html.ascii #lab-panel .lab-rp-clock { color: var(--text-muted); }
+html.ascii #lab-panel .lab-rp-counts { display: flex; flex-wrap: wrap; gap: 0 calc(3 * var(--cw)); }
+html.ascii #lab-panel .lab-rp-c { display: inline-flex; flex-direction: row; gap: var(--cw); }
+html.ascii #lab-panel .lab-rp-c__n { font-weight: 700; color: var(--accent); }
+html.ascii #lab-panel .lab-rp-c__l { color: var(--text-muted); }
+html.ascii #lab-panel .lab-rp-feeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--row) calc(2 * var(--cw)); }
+@media (max-width: 760px) { html.ascii #lab-panel .lab-rp-feeds { grid-template-columns: minmax(0, 1fr); } }
+html.ascii #lab-panel .lab-rp-h { color: var(--text-muted); text-transform: uppercase; }
+html.ascii #lab-panel .lab-rp-h::before { content: "── "; color: var(--frame); }
+html.ascii #lab-panel .lab-rp-feed { height: calc(8 * var(--row)); overflow: hidden; list-style: none; }
+html.ascii #lab-panel .lab-rp-line { display: grid; grid-template-columns: calc(5 * var(--cw)) minmax(0, 1fr); gap: 0 var(--cw); color: var(--text); }
+html.ascii #lab-panel .lab-rp-line__t { color: var(--text-faint); }
+html.ascii #lab-panel .lab-rp-line--crit > span:last-child { color: var(--critical); font-weight: 700; }
+html.ascii #lab-panel .lab-rp-lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 calc(2 * var(--cw)); }
+@media (max-width: 760px) { html.ascii #lab-panel .lab-rp-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html.ascii #lab-panel .lab-rp-lane { display: flex; flex-wrap: wrap; gap: 0 var(--cw); color: var(--text-faint); }
+html.ascii #lab-panel .lab-rp-lane__n { font-weight: 700; }
+html.ascii #lab-panel .lab-rp-lane__n::before { content: "○ "; }
+html.ascii #lab-panel .lab-rp-lane[data-state="running"] { color: var(--good); }
+html.ascii #lab-panel .lab-rp-lane[data-state="done"] { color: var(--text); }
+html.ascii #lab-panel .lab-rp-lane:is([data-state="running"], [data-state="done"]) .lab-rp-lane__n::before { content: "● "; }
+html.ascii #lab-panel .lab-rp-lane[data-state="incident"] { color: var(--critical); }
+html.ascii #lab-panel .lab-rp-lane[data-state="incident"] .lab-rp-lane__n::before { content: "◆ "; }
+html.ascii #lab-panel .lab-rp-lane__s { color: inherit; }
+
+/* The run, second by second. */
+html.ascii #lab-panel .lab-vm-timeline { display: block; list-style: none; }
+html.ascii #lab-panel .lab-vm-step { display: grid; grid-template-columns: calc(6 * var(--cw)) minmax(0, 1fr); gap: 0 var(--cw); }
+html.ascii #lab-panel .lab-vm-step::before { content: none; }
+html.ascii #lab-panel .lab-vm-step__t { color: var(--text-faint); }
+html.ascii #lab-panel .lab-vm-step__l { color: var(--text); }
+
+/* The four copies, two by two; one under the other on a phone. */
+html.ascii #lab-panel .lab-vm-copies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--row) calc(2 * var(--cw)); }
+@media (max-width: 799px) { html.ascii #lab-panel .lab-vm-copies { grid-template-columns: minmax(0, 1fr); } }
+html.ascii #lab-panel .lab-vm-copy { display: flex; flex-direction: column; gap: var(--row); overflow: visible; }
+html.ascii #lab-panel .lab-vm-copy__h { display: block; }
+html.ascii #lab-panel .lab-vm-copy__n { display: block; font-weight: 700; color: var(--attack); white-space: normal; overflow: visible; }
+/* The copy's number is its frame's title. */
+html.ascii #lab-panel .lab-vm-copy__c { display: none; }
+html.ascii #lab-panel .lab-vm-copy__b { display: block; }
+html.ascii #lab-panel .lab-vm-ev { display: grid; grid-template-columns: calc(12 * var(--cw)) minmax(0, 1fr); gap: 0 var(--cw); }
+html.ascii #lab-panel .lab-vm-ev__k { color: var(--text-faint); }
+html.ascii #lab-panel .lab-vm-ev__v { color: var(--text); overflow-wrap: anywhere; }
+html.ascii #lab-panel .lab-vm-ev__v a { color: var(--accent); }
+html.ascii #lab-panel .lab-vm-copy__wait { color: var(--text-muted); }
+html.ascii #lab-panel .lab-vm-chips { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); }
+html.ascii #lab-panel .lab-vm-chip { white-space: normal; color: var(--text-faint); }
+html.ascii #lab-panel .lab-vm-chip::before { content: "["; } html.ascii #lab-panel .lab-vm-chip::after { content: "]"; }
+html.ascii #lab-panel .lab-vm-chip.hit { color: var(--good); }
+html.ascii #lab-panel .lab-vm-chip.miss { color: var(--text-faint); text-decoration: line-through; }
+html.ascii #lab-panel .lab-vm-chip.crit { color: var(--critical); font-weight: 700; }
+html.ascii #lab-panel .lab-vm-raw > summary { cursor: pointer; color: var(--text-muted); list-style: none; }
+html.ascii #lab-panel .lab-vm-raw > summary::-webkit-details-marker { display: none; }
+html.ascii #lab-panel .lab-vm-raw > summary::before { content: "▸ "; color: var(--accent); }
+html.ascii #lab-panel .lab-vm-raw[open] > summary::before { content: "▾ "; }
+html.ascii #lab-panel .lab-vm-raw > summary:is(:hover, :focus-visible) { color: var(--accent-ink); background: var(--accent); outline: none; }
+html.ascii #lab-panel .lab-vm-raw__pre { margin-top: var(--row); max-height: calc(20 * var(--row)); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-muted); }
+
+/* What the rules caught: three tiles in a row; one under the other on a phone. */
+html.ascii #lab-panel .lab-vm-verdict { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(2 * var(--cw)); }
+/* 30, 30 and 32 columns: the measure's 96 less two gaps, in whole cells. */
+@media (min-width: 800px) { html.ascii #lab-panel .lab-vm-verdict { grid-template-columns: calc(30 * var(--cw)) calc(30 * var(--cw)) minmax(0, 1fr); } }
+html.ascii #lab-panel .lab-vm-tile__n { display: block; font-weight: 700; color: var(--text); }
+html.ascii #lab-panel .lab-vm-tile.good .lab-vm-tile__n { color: var(--good); }
+html.ascii #lab-panel .lab-vm-tile.crit .lab-vm-tile__n { color: var(--critical); }
+html.ascii #lab-panel .lab-vm-tile__c { display: block; color: var(--text-muted); }
+
+/* ---------- how four copies became one incident ---------- */
+html.ascii #lab-panel .li { display: flex; flex-direction: column; gap: var(--row); }
+html.ascii #lab-panel .li-lead { color: var(--text-muted); max-width: calc(80 * var(--cw)); }
+html.ascii #lab-panel .li-lead em { font-style: normal; color: var(--text); }
+/* The figure breaks out of the measure like the hero's, so the wide drawing has its columns. */
+html.ascii #lab-panel .li-figure { width: calc(var(--fig) * var(--cw)); max-width: none; margin-left: calc((var(--fig-left) - var(--left)) * var(--cw)); }
+html.ascii .li-svg--wide { display: none; }
+html.ascii .li-svg--narrow { display: block; }
+@media (min-width: 1440px) { html.ascii .li-svg--wide { display: block; } html.ascii .li-svg--narrow { display: none; } }
+html.ascii #lab-panel .li-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--row) calc(2 * var(--cw)); }
+html.ascii #lab-panel .ld-legend { display: flex; flex-wrap: wrap; gap: 0 calc(2 * var(--cw)); color: var(--text-muted); }
+html.ascii #lab-panel .ld-legend__item::before { content: "■ "; color: var(--role); }
+html.ascii #lab-panel .li-status { min-height: calc(3 * var(--row)); color: var(--text-muted); }
+@media (max-width: 760px) { html.ascii #lab-panel .li-status { min-height: calc(7 * var(--row)); } }
+html.ascii #lab-panel .ld-status__what { color: var(--text); font-weight: 700; }
+/* A part's caption: its words, the close control at the frame's top right. */
+html.ascii #lab-panel .li-caption { position: relative; }
+html.ascii #lab-panel .li-caption[hidden] { display: none; }
+html.ascii #lab-panel .ld-caption__body { display: flex; flex-direction: column; gap: var(--row); padding-right: calc(4 * var(--cw)); }
+html.ascii #lab-panel .ld-caption__title { font-weight: 700; color: var(--text); }
+html.ascii #lab-panel .ld-caption__sub { color: var(--text-faint); font-weight: 400; }
+html.ascii #lab-panel .ld-caption__text { color: var(--text-muted); max-width: calc(80 * var(--cw)); }
+html.ascii #lab-panel .ld-caption__close { position: absolute; top: var(--row); right: calc(2 * var(--cw)); }
+html.ascii #lab-panel .ld-caption__close::before, html.ascii #lab-panel .ld-caption__close::after { content: none; }
+html.ascii #lab-panel .li-copy__beacons { color: var(--text-muted); overflow-wrap: anywhere; }
+/* The rule that links them: its words, then its query line by line. */
+html.ascii #lab-panel .li-rulecard { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--row) calc(2 * var(--cw)); }
+html.ascii #lab-panel .li-rulecard__words { display: flex; flex-direction: column; gap: var(--row); }
+/* Its eyebrow is the frame's title. */
+html.ascii #lab-panel .li-rulecard__eyebrow { display: none; }
+html.ascii #lab-panel .li-rulecard__t { color: var(--detect); }
+html.ascii #lab-panel .li-rulecard__d { color: var(--text-muted); }
+html.ascii #lab-panel .li-rule { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 calc(2 * var(--cw)); }
+html.ascii #lab-panel .li-rule code { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+html.ascii #lab-panel .li-rule span { color: var(--text-muted); }
+html.ascii #lab-panel .li-rule__vs { grid-column: 1 / -1; margin-top: var(--row); color: var(--text-muted); }
+html.ascii #lab-panel .li-rule__vs code { color: var(--text-muted); }
+@media (max-width: 1200px) { html.ascii #lab-panel .li-rule { grid-template-columns: minmax(0, 1fr); } html.ascii #lab-panel .li-rule span + code { margin-top: var(--row); } }
+
+/* ---------- the steps ---------- */
+/* Two by two where the measure is whole (96 columns: two of 47 and a gap of 2); one under the other below. */
+html.ascii .lab-steps { display: grid; gap: var(--row) calc(2 * var(--cw)); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 800px) { html.ascii .lab-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html.ascii #lab-steps h3 { color: var(--text); }
+html.ascii #lab-steps h3::before { content: counter(step) ". "; color: var(--accent); }
+html.ascii .section__more { max-width: calc(80 * var(--cw)); margin-top: var(--row); color: var(--text-muted); }
+
+/* ---------- the SVGs the drawings are read from ---------- */
+/* Kept for screen readers and keyboards, out of sight (ascii.css): nothing in them moves in the mode,
+ * so the dots riding them and their transitions cost nothing while the characters carry the motion. */
+html.ascii svg.ascii-src, html.ascii svg.ascii-src * { animation: none !important; transition: none !important; }
+html.ascii svg.ascii-src :is(.ld-dot, .ld-glow, .li-traffic) { display: none; }
+html.ascii svg.ascii-src { contain: strict; }
+
+/* ---------- the drawings' cost ---------- */
+/* Each drawing on a layer of its own, its layout and paint kept in it: a packet, a flash or a box
+ * lit as the incident's story plays repaints the drawing, not the page around it (on a slow phone
+ * a repaint of the whole page while it scrolls is a long task). */
+html.ascii .ascii-dg-wrap { will-change: transform; contain: layout paint; }

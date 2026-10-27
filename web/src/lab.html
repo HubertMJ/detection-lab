@@ -11,6 +11,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="/lab/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/lab/assets/{{styles.css}}">
+<link rel="stylesheet" href="/lab/assets/{{lab.css}}">
 <script src="/lab/assets/{{theme.js}}"></script>
 <script type="module" src="/lab/assets/{{lab-page.js}}"></script>
 </head>
@@ -45,9 +46,11 @@
       <p class="eyebrow" id="lab-eyebrow">Detection lab · design preview</p>
       <h1 id="lab-title">When the hash and the name keep changing</h1>
       <p class="hero__lead" id="lab-lead">A rule on a known hash catches one copy of a program. What catches the next three, when each has a new hash <strong>and a new name</strong>? This page replays one scenario from a synthetic sample: generated events, not a run on real machines.</p>
-      <figure class="lab-diagram" id="lab-diagram" aria-label="How a run reaches this page, live" data-run="none">
+      <figure class="lab-diagram" id="lab-diagram" aria-label="How a run reaches this page, live" data-run="none" data-title="how a run reaches this page">
+        <div class="lab-diagram__art">
         {{diagram.wide}}
         {{diagram.narrow}}
+        </div>
         <figcaption class="lab-diagram__foot">
           <ul class="ld-legend" aria-label="Colour key">
             <li class="ld-legend__item ld-role--entry">request path</li>
