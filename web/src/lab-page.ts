@@ -280,12 +280,19 @@ function frameBoxes(): () => void {
   // Only for a change that can bring or take a box: a box (or what holds one) come or gone, or shown
   // or hidden. Not for the many that cannot: packets, flashes, frames redrawn, a feed's lines.
   const boxy = (n: Node): boolean => n instanceof Element && (n.matches(BOXES) || !!n.querySelector(BOXES) || n.classList.contains("tui-box") || n.classList.contains("box__frame"));
-  const mo = new MutationObserver((records) => {
+  // Looked at a little later, in a task of its own (a replay writes a line a tick, and the look at
+  // what came is not free on a slow phone): a burst of changes costs one look.
+  let queued: MutationRecord[] = [], due = 0;
+  const look = (): void => {
+    due = 0;
+    const records = queued.splice(0);
     if (records.some((r) => (r.type === "attributes" ? boxy(r.target) || (r.target as Element).matches(".li-caption") : [...r.addedNodes, ...r.removedNodes].some(boxy)))) sync();
-  });
+  };
+  const mo = new MutationObserver((records) => { queued.push(...records); if (!due) due = window.setTimeout(look, 100); });
   mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
   return () => {
     mo.disconnect();
+    if (due) clearTimeout(due);
     for (const off of frames.values()) off();
     frames.clear();
   };

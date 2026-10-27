@@ -323,9 +323,11 @@ test.describe("the detection lab in ASCII mode", () => {
     await inc.evaluate((pre) => pre.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect.poll(() => page.locator(".li .ascii-dg-lit").count(), { timeout: 8000 }).toBeGreaterThan(0);
     await expect(page.locator("section.li")).toHaveAttribute("data-fired", "true", { timeout: 12000 });
+    // (Cells, not spans: the layer draws a run of neighbouring cells of one class as one span.)
     const layer = page.locator(".li .ascii-dg-wrap .ascii-dg-fx:not(.ascii-dg-pk)");
-    await expect.poll(() => layer.locator(".on.b-incident:not(.fill)").count()).toBeGreaterThan(10);
-    expect(await layer.locator(".on.b-attack:not(.fill)").count(), "the copies lit").toBeGreaterThan(30);
+    const cells = (sel: string) => layer.locator(sel).evaluateAll((es) => es.reduce((n, e) => n + [...(e.textContent ?? "")].length, 0));
+    await expect.poll(() => cells(".on.b-incident:not(.fill)")).toBeGreaterThan(10);
+    expect(await cells(".on.b-attack:not(.fill)"), "the copies lit").toBeGreaterThan(30);
     expect(await page.locator(".li .ascii-dg-lit").evaluateAll((els) => els.map((e) => (e.textContent ?? "").replace(/[\s·╔╗╚╝═║╠╣╦╩╬]/g, "")).join(""))).toBe("");
   });
 
@@ -341,8 +343,9 @@ test.describe("the detection lab in ASCII mode", () => {
     expect(await page.locator(".ascii-pk").count()).toBe(0);
     expect(await page.locator(".ascii-dg-lit").count()).toBe(0);
     const layer = page.locator("#lab-diagram .ascii-dg-wrap .ascii-dg-fx:not(.ascii-dg-pk)");
-    expect(await layer.locator(".hot").count(), "hot line cells").toBeGreaterThan(10);
-    expect(await layer.locator(".on:not(.fill)").count(), "the boxes on the way on").toBeGreaterThan(30);
+    const cells = (sel: string) => layer.locator(sel).evaluateAll((es) => es.reduce((n, e) => n + [...(e.textContent ?? "")].length, 0));
+    expect(await cells(".hot"), "hot line cells").toBeGreaterThan(10);
+    expect(await cells(".on:not(.fill)"), "the boxes on the way on").toBeGreaterThan(30);
     expect(await page.evaluate(() => [...document.querySelectorAll(".ascii-dg-wrap *")].flatMap((e) => e.getAnimations()).length)).toBe(0);
   });
 

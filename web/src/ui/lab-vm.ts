@@ -273,8 +273,15 @@ function replay(d: LabReplay): HTMLElement | null {
   // The box never scrolls (by itself or otherwise): it shows the newest lines that fit whole, dropping
   // the oldest, so no line is ever cut at an edge. Measured once the box is laid out (the first render
   // happens before it is in the page, so it is fitted again on attach and on resize).
+  // (Measured once, not once a line: each measure after a removal is a layout of the page, and a
+  // replay that writes a line a tick on a slow phone cannot afford a dozen of them in one go.)
   function fit(feed: HTMLElement): void {
     if (!feed.isConnected || feed.clientHeight === 0) return;
+    const over = feed.scrollHeight - feed.clientHeight;
+    if (over <= 0 || feed.childElementCount <= 1) return;
+    const line = (feed.firstElementChild as HTMLElement | null)?.offsetHeight || 1;
+    const drop = Math.min(feed.childElementCount - 1, Math.ceil(over / line));
+    for (let i = 0; i < drop; i++) feed.firstElementChild?.remove();
     while (feed.childElementCount > 1 && feed.scrollHeight > feed.clientHeight) feed.firstElementChild?.remove();
   }
   if (typeof ResizeObserver !== "undefined") {
