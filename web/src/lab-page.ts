@@ -14,6 +14,7 @@ import { byId } from "./lib/dom";
 import { isLabRawRecords, isLabReplay, isLabRunControl, isLabVmStatus, type LabReplay, type LabRunControl, type LabVmStatus } from "./lib/lab";
 import { setupThemeToggle } from "./lib/theme-toggle";
 import { mountNodePanels } from "./node-panel";
+import { mountScene } from "./tui/hero";
 import { mountDiagram, type RunPhase } from "./ui/diagram";
 import { mountLab } from "./ui/lab";
 import { replayFromRaw, updateRunControl } from "./ui/lab-live";
@@ -22,9 +23,14 @@ import { mountLabVm, updateVmStatus } from "./ui/lab-vm";
 document.documentElement.classList.add("js");
 setupThemeToggle();
 // ASCII mode here is a TUI on one character grid (src/tui/lab.css): the h1 is set large, no banner; the
-// field behind the page is the stylesheet's; the hero's figure gets a frame, and so do the run panel's
-// boxes and the steps, as they come (see frameBoxes).
-setupAscii("", { cell: CELL, background: false, grid: "#lab-diagram", extras: () => frameBoxes() });
+// field behind the page is the stylesheet's; the hero holds the page's question as a scene beside the
+// title (src/tui/hero.ts); the hero's figure gets a frame, and so do the run panel's boxes and the
+// steps, as they come (see frameBoxes).
+setupAscii("", { cell: CELL, background: false, grid: "#lab-diagram", extras: (still) => {
+  const offScene = mountScene(byId("lab-hero-head"), still);
+  const offBoxes = frameBoxes();
+  return () => { offBoxes(); offScene(); };
+} });
 
 // A greeting for whoever opens the console, with the commit this image was built from.
 sayHello({ repo: "detection-lab", buildInfo: "/lab/build.json" });

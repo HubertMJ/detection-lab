@@ -276,3 +276,47 @@ html.ascii svg.ascii-src { contain: strict; }
  * lit as the incident's story plays repaints the drawing, not the page around it (on a slow phone
  * a repaint of the whole page while it scrolls is a long task). */
 html.ascii .ascii-dg-wrap { will-change: transform; contain: layout paint; }
+
+/* ---------- the hero's scene (hero.ts) ---------- */
+/* Beside the words on a wide screen, at column 74 of the measure, as tall as the scene with its
+ * caption and the rules' table, its top on the eyebrow's row; under the words on a laptop; not on a
+ * phone. The scene is one <pre> a colour over the same cells; under it the caption (the link to the
+ * run, the phases' words, the pause control at the row's end) and the table. The sizes come from the
+ * script, in cells and rows. */
+html.ascii .lab-hero__head { position: relative; min-height: calc(var(--scene-rows, 0) * var(--row)); }
+.lab-scene { position: relative; width: var(--scene-w); margin: var(--row) 0 0; user-select: none; -webkit-user-select: none; }
+.lab-scene--side { position: absolute; top: 0; left: calc(74 * var(--cw)); margin: 0; }
+.lab-scene__scene { position: relative; width: var(--scene-w); height: calc(var(--scene-h) * var(--row)); cursor: pointer; contain: strict; }
+.lab-scene--still .lab-scene__scene { cursor: default; }
+.lab-scene__l { position: absolute; left: 0; top: 0; margin: 0; font: inherit; line-height: var(--row); white-space: pre; pointer-events: none; }
+.lab-scene__far { color: #323f36; }
+.lab-scene__wire { color: #5d6e62; }
+.lab-scene__name { color: var(--text-muted); }
+.lab-scene__g0 { color: #2f4a35; }
+.lab-scene__g1 { color: #4f8a5c; }
+.lab-scene__g2 { color: var(--accent); }
+.lab-scene__g3 { color: #b5f0bf; }
+.lab-scene__g4 { color: #e8fbe9; }
+.lab-scene__detect { color: var(--detect); }
+.lab-scene__detectDim { color: #8c6d2c; }
+.lab-scene__attack { color: var(--attack); font-weight: 700; }
+.lab-scene__threat { color: #a8463e; }
+.lab-scene__beacon { color: var(--role-entry); font-weight: 700; }
+/* The caption: a row of the phases, the first the link; the pause control at its end. */
+.lab-scene__cap { display: flex; margin: 0; padding-left: calc(2 * var(--cw)); color: var(--text-faint); white-space: pre; overflow: hidden; }
+.lab-scene__cap .on { font-weight: 700; color: var(--text); }
+.lab-scene__cap--real :is(.lab-scene__gap, .lab-scene__cap-1, .lab-scene__cap-2, .lab-scene__cap-3) { display: none; }
+.lab-scene__cap .lab-scene__cap-0 { color: var(--accent); }
+.lab-scene__cap .lab-scene__cap-1.on, .lab-scene__cap .lab-scene__cap-2.on { color: var(--detect); }
+.lab-scene__cap .lab-scene__cap-3.on { color: var(--attack); }
+.lab-scene__pause { margin: 0 0 0 auto; padding: 0; border: 0; background: none; font: inherit; color: var(--text-faint); cursor: pointer; }
+.lab-scene__pause::before { content: "["; } .lab-scene__pause::after { content: "]"; }
+.lab-scene__pause:hover, .lab-scene__pause:focus-visible { color: var(--accent-ink); background: var(--accent); outline: none; }
+.lab-scene__pause[hidden] { display: none; }
+/* The rules' table: a row a rule, a mark a copy (caught, missed, in the incident), what it came to. */
+.lab-scene__rules { margin: 0; padding-left: calc(2 * var(--cw)); height: calc(3 * var(--row)); font: inherit; line-height: var(--row); color: var(--text-faint); white-space: pre; overflow: hidden; }
+.lab-scene__rule { color: var(--text-muted); }
+.lab-scene__mark--hit { color: var(--accent); font-weight: 700; }
+.lab-scene__mark--miss { color: var(--attack); font-weight: 700; }
+.lab-scene__mark--tie { color: var(--attack); }
+.lab-scene__tally { color: var(--text-muted); }
