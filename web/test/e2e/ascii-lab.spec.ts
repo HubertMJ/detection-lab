@@ -376,14 +376,14 @@ test.describe("the detection lab in ASCII mode", () => {
   // The field behind the page moves while the page is still, by the compositor alone, and stands
   // still with reduced motion.
   test("the field moves when idle, with no script in it, and not under reduced motion", async ({ page }) => {
-    test.skip(test.info().project.name !== "desktop", "a wide viewport, for a region beside the words");
+    test.skip(test.info().project.name !== "desktop", "a wide viewport, for a region left of the words (the hero's scene is on their right)");
     await page.setViewportSize({ width: 1440, height: 900 });
-    const clip = { x: 1200, y: 110, width: 200, height: 180 };
+    const clip = { x: 40, y: 110, width: 200, height: 180 };
     const look = async (): Promise<string> => (await page.screenshot({ clip })).toString("base64");
     await page.goto("/lab/?ascii=1");
     await expect(hero(page)).toContainText("Cloudflare edge");
     await page.waitForTimeout(1500);
-    expect(await page.locator(".lab-hero .wrap").boundingBox().then((b) => b!.x + b!.width)).toBeLessThan(clip.x);
+    expect(await page.locator(".lab-hero .wrap").boundingBox().then((b) => b!.x)).toBeGreaterThan(clip.x + clip.width);
     expect(await page.locator("#lab-diagram").boundingBox().then((b) => b!.y)).toBeGreaterThan(clip.y + clip.height);
     const a = await look();
     await page.waitForTimeout(2200);
