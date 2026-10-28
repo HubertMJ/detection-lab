@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { audit, scrollThrough, watch } from "./ascii-audit";
 
 // The detection lab in ASCII mode (src/tui/lab.css, src/ascii/tui.ts): a TUI on one exact character
 // grid, as the landing page is. Layout: at phone and desktop widths nothing overflows sideways, the cell
@@ -396,6 +397,41 @@ test.describe("the detection lab in ASCII mode", () => {
     await page.waitForTimeout(2200);
     expect(await look(), "still under reduced motion").toBe(c);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+
+  // The site's audit (ascii-audit.ts), the sample and a VM run, at 390 on the phone and 1920 on the
+  // desktop: frames closed, text in its box, the eyebrows whole, no drawing empty, no overflow, and no
+  // console error (but the local server's 404s for the cluster's API: the sample is what the page falls back to).
+  test("the audit: frames closed, text in its box, eyebrows whole, no empty drawing, no overflow, no console error, at 390 and 1920", async ({ page }) => {
+    const name = test.info().project.name;
+    test.skip(name !== "phone" && name !== "desktop", "the phone and the desktop profile");
+    const errors = watch(page, (text, url) => url.includes("/cluster/api/lab/") && text.includes("404"));
+    await page.setViewportSize(name === "phone" ? { width: 390, height: 844 } : { width: 1920, height: 1080 });
+    for (const vm of [false, true]) {
+      if (vm) await vmRun(page);
+      await page.goto("/lab/?ascii=1");
+      await expect(hero(page)).toContainText("Cloudflare edge");
+      if (vm) await expect(page.locator(".li pre.ascii-dg:not([hidden])")).toContainText("lab beacon");
+      await scrollThrough(page);
+      expect(await audit(page), vm ? "a VM run" : "the sample").toEqual([]);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  // The replay of a VM run plays in the mode: the clock runs, the console fills, a copy's lane starts.
+  test("a VM run's replay plays in the mode", async ({ page }) => {
+    test.skip(test.info().project.name !== "desktop", "one profile is enough");
+    await vmRun(page);
+    await page.goto("/lab/?ascii=1");
+    const rp = page.locator(".lab-rp");
+    await expect(rp).toHaveClass(/tui-box/);
+    await rp.scrollIntoViewIfNeeded();
+    await rp.locator(".lab-rp-speed").selectOption("4");
+    await rp.locator(".lab-rp-play").click();
+    await expect(rp.locator(".lab-rp-clock")).not.toHaveText("0:00");
+    await expect.poll(() => rp.locator(".lab-rp-feed").first().locator("li").count(), { timeout: 15000 }).toBeGreaterThan(0);
+    await expect(rp.locator('.lab-rp-lane[data-state="running"], .lab-rp-lane[data-state="done"], .lab-rp-lane[data-state="incident"]').first()).toBeVisible({ timeout: 15000 });
+    expect(await audit(page)).toEqual([]);
   });
 
   // The popup beside a box, for every node of the hero drawing that can take focus: on screen and
