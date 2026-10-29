@@ -4,7 +4,7 @@ import { audit, scrollThrough, watch } from "./ascii-audit";
 
 // The detection lab in ASCII mode (src/tui/lab.css, src/ascii/tui.ts): a TUI on one exact character
 // grid, as the landing page is. Layout: at phone and desktop widths nothing overflows sideways, the cell
-// is 8 px, the measure and the figures are centred on one axis on whole cells, every box is a whole
+// is 8 px, the header, the words and the figures share one column's edges, the column centred on the axis, on whole cells, every box is a whole
 // number of cells and its frame of box-drawing characters is exactly its box, and no text leaves its
 // box, for the bundled sample and for a run on the isolated VM (its incident drawing, tiles, copies
 // and rule card). Motion: packets and flashes are the compositor's, the field is CSS, there is no
@@ -40,7 +40,10 @@ async function layout(page: Page) {
         return { title: box.dataset.title ?? null, w: b.width, h: b.height, left: b.left, widths: [...new Set(lines.map((l) => [...l].length))], cols: Math.round(b.width / 8), rows: lines.length, boxRows: Math.round(b.height / 16) };
       }),
       axis: document.documentElement.clientWidth / 2,
-      mids: { column: mid(document.querySelector(".lab-hero .wrap")!), header: mid(document.querySelector(".site-header__inner")!), figure: mid(document.querySelector("#lab-diagram")!), drawing: mid(document.querySelector("#lab-diagram pre.ascii-dg:not([hidden])")!), ...(document.querySelector(".li-figure") ? { incident: mid(document.querySelector(".li-figure")!), incidentDrawing: mid(document.querySelector(".li pre.ascii-dg:not([hidden])")!) } : {}) },
+      col: (() => { const cs = getComputedStyle(document.documentElement), l = Number(cs.getPropertyValue("--left")) * 8; return [l, l + Number(cs.getPropertyValue("--col")) * 8]; })(),
+      full: { header: (() => { const b = document.querySelector(".site-header__inner")!.getBoundingClientRect(); return [b.left, b.right]; })(), figure: (() => { const b = document.querySelector("#lab-diagram")!.getBoundingClientRect(); return [b.left, b.right]; })(), ...(document.querySelector(".li-figure") ? { incident: (() => { const b = document.querySelector(".li-figure")!.getBoundingClientRect(); return [b.left, b.right]; })() } : {}) },
+      words: (() => { const b = document.querySelector(".lab-hero .wrap")!.getBoundingClientRect(); return [b.left, b.right]; })(),
+      mids: { header: mid(document.querySelector(".site-header__inner")!), figure: mid(document.querySelector("#lab-diagram")!), drawing: mid(document.querySelector("#lab-diagram pre.ascii-dg:not([hidden])")!), ...(document.querySelector(".li-figure") ? { incident: mid(document.querySelector(".li-figure")!), incidentDrawing: mid(document.querySelector(".li pre.ascii-dg:not([hidden])")!) } : {}) },
       lefts: { column: document.querySelector(".lab-hero .wrap")!.getBoundingClientRect().left, figure: document.querySelector("#lab-diagram")!.getBoundingClientRect().left },
       eyebrows: [...document.querySelectorAll(".eyebrow")].map((e) => { const r = e.getBoundingClientRect(); return { close: getComputedStyle(e, "::after").content, right: r.right }; }),
     };
@@ -103,7 +106,7 @@ async function checkLayout(page: Page, sizes: [number, number][], vm: boolean) {
   for (const [w, h] of sizes) {
     await page.setViewportSize({ width: w, height: h });
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     if (vm) {
       // The incident drawing plays when it is in view: played to its end, so its words are final.
       const inc = page.locator(".li pre.ascii-dg:not([hidden])");
@@ -126,7 +129,11 @@ async function checkLayout(page: Page, sizes: [number, number][], vm: boolean) {
       expect(b.widths, `${w}x${h} ${b.title}: frame line widths`).toEqual([b.cols]);
       expect(b.rows, `${w}x${h} ${b.title}: frame rows`).toBe(b.boxRows);
     }
-    // One axis: the column, the header, the figures and their drawings centred within a cell of each other.
+    // One column: the header and the figures its whole width, the words from its left edge and not past
+    // its right; the header, the figures and the drawings centred within a cell of the viewport's axis.
+    for (const [name, e] of Object.entries(l.full)) expect(e, `${w}x${h}: ${name} the column's edges`).toEqual(l.col);
+    expect(l.words[0], `${w}x${h}: the words from the column's left edge`).toBe(l.col[0]);
+    expect(l.words[1], `${w}x${h}: the words not past the column's right edge`).toBeLessThanOrEqual(l.col[1]);
     for (const [name, x] of Object.entries(l.mids)) expect(Math.abs(x - l.axis), `${w}x${h}: ${name} off the axis by ${(x - l.axis).toFixed(1)} px`).toBeLessThanOrEqual(8);
     expect(l.lefts.column % 8, `${w}x${h}: column on a cell`).toBe(0);
     expect(l.lefts.figure % 8, `${w}x${h}: figure on a cell`).toBe(0);
@@ -153,7 +160,7 @@ test.describe("the detection lab in ASCII mode", () => {
     await checkLayout(page, PHONES, true);
   });
 
-  test("on a desktop the column and the figure share the viewport's axis and every frame is its box, at 1280, 1440, 1920 and 2560", async ({ page }) => {
+  test("on a desktop the header, the words and the figure share the column's edges, the column on the viewport's axis, and every frame is its box, at 1280, 1440, 1920 and 2560", async ({ page }) => {
     test.skip(test.info().project.name !== "desktop", "one profile is enough for the desktop widths");
     await checkLayout(page, DESKTOPS, false);
   });
@@ -222,7 +229,7 @@ test.describe("the detection lab in ASCII mode", () => {
       } as typeof get;
     });
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     for (let y = 0; y < total; y += 400) { await page.mouse.wheel(0, 400); await page.waitForTimeout(50); }
     await page.waitForTimeout(1500);
@@ -234,7 +241,7 @@ test.describe("the detection lab in ASCII mode", () => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     await page.waitForTimeout(1200);
     const p = await scrollPerf(page, true);
     console.log(`phone x4, the sample: ${p.frames} frames, average ${p.avg.toFixed(1)} ms, long tasks ${JSON.stringify(p.long)}`);
@@ -252,7 +259,7 @@ test.describe("the detection lab in ASCII mode", () => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     await expect(page.locator(".li pre.ascii-dg:not([hidden])")).toContainText("lab beacon");
     await page.waitForTimeout(1200);
     const p = await scrollPerf(page, true);
@@ -268,7 +275,7 @@ test.describe("the detection lab in ASCII mode", () => {
     await vmRun(page);
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     await expect(page.locator(".li pre.ascii-dg:not([hidden])")).toContainText("lab beacon");
     await page.waitForTimeout(1200);
     const p = await scrollPerf(page, false);
@@ -278,19 +285,19 @@ test.describe("the detection lab in ASCII mode", () => {
     expect(p.long, "long tasks").toEqual([]);
   });
 
-  // The hero drawing's motion: packets ride (shade and a dot, in the role's colour), a box reached
+  // The hero drawing's motion: packets ride (a dot and its tail of dots, in the role's colour), a box reached
   // flashes with its words untouched, and all of it waits while the drawing is off screen or the tab
   // hidden.
   test("packets ride the lines and boxes flash, the words stay, and the motion pauses off screen and in a hidden tab", async ({ page }) => {
     await page.goto("/lab/?ascii=1");
     const dg = hero(page);
-    await expect(dg).toContainText("Cloudflare edge");
+    await expect(dg).toContainText("Cloudflare");
     await dg.evaluate((pre) => pre.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("#lab-diagram .ascii-pk.pk")].some((e) => parseFloat(getComputedStyle(e).opacity) > 0.5)), { timeout: 8000 }).toBe(true);
     await expect.poll(() => page.locator("#lab-diagram .ascii-dg-lit").count(), { timeout: 12000 }).toBeGreaterThan(0);
-    // The packets' layer carries shade and the dot only; a flash carries frame and fill, never a letter.
-    expect(await page.locator("#lab-diagram .ascii-dg-pk:not([hidden])").first().evaluate((el) => (el.textContent ?? "").replace(/[█▓▒░•·\s]/g, ""))).toBe("");
-    expect(await page.locator("#lab-diagram .ascii-dg-lit").first().evaluate((el) => (el.textContent ?? "").replace(/[\s·╔╗╚╝═║╠╣╦╩╬]/g, ""))).toBe("");
+    // The packets' layer carries dots only; a flash carries its frame, never a letter nor a dot in place of a space.
+    expect(await page.locator("#lab-diagram .ascii-dg-pk:not([hidden])").first().evaluate((el) => (el.textContent ?? "").replace(/[●•·\s]/g, ""))).toBe("");
+    expect(await page.locator("#lab-diagram .ascii-dg-lit").first().evaluate((el) => (el.textContent ?? "").replace(/[\s╔╗╚╝═║╠╣╦╩╬]/g, ""))).toBe("");
     // Letters and digits in the drawing, by position, read five times half a second apart: the same.
     const letters = (): Promise<string> => dg.evaluate((pre) => (pre.textContent ?? "").replace(/[^\p{L}\p{N}\n]/gu, " "));
     const first = await letters();
@@ -329,7 +336,7 @@ test.describe("the detection lab in ASCII mode", () => {
     const cells = (sel: string) => layer.locator(sel).evaluateAll((es) => es.reduce((n, e) => n + [...(e.textContent ?? "")].length, 0));
     await expect.poll(() => cells(".on.b-incident:not(.fill)")).toBeGreaterThan(10);
     expect(await cells(".on.b-attack:not(.fill)"), "the copies lit").toBeGreaterThan(30);
-    expect(await page.locator(".li .ascii-dg-lit").evaluateAll((els) => els.map((e) => (e.textContent ?? "").replace(/[\s·╔╗╚╝═║╠╣╦╩╬]/g, "")).join(""))).toBe("");
+    expect(await page.locator(".li .ascii-dg-lit").evaluateAll((els) => els.map((e) => (e.textContent ?? "").replace(/[\s╔╗╚╝═║╠╣╦╩╬]/g, "")).join(""))).toBe("");
   });
 
   // Under reduced motion nothing rides: one route stays lit instead, its lines hot and its boxes on,
@@ -338,7 +345,7 @@ test.describe("the detection lab in ASCII mode", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/lab/?ascii=1");
     const dg = hero(page);
-    await expect(dg).toContainText("Cloudflare edge");
+    await expect(dg).toContainText("Cloudflare");
     await dg.evaluate((pre) => pre.scrollIntoView({ block: "center", behavior: "instant" }));
     await page.waitForTimeout(2500);
     expect(await page.locator(".ascii-pk").count()).toBe(0);
@@ -355,7 +362,7 @@ test.describe("the detection lab in ASCII mode", () => {
   test("the page never scrolls or jumps by itself", async ({ page }) => {
     await vmRun(page);
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     await page.waitForTimeout(2500);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     const inc = page.locator(".li pre.ascii-dg:not([hidden])");
@@ -365,7 +372,7 @@ test.describe("the detection lab in ASCII mode", () => {
     await page.waitForTimeout(4000);
     expect(await page.evaluate(() => scrollY)).toBe(y);
     await page.goto("/lab/?ascii=1#generator");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     await page.waitForTimeout(800);
     const z = await page.evaluate(() => scrollY);
     expect(z).toBeGreaterThan(0);
@@ -378,10 +385,10 @@ test.describe("the detection lab in ASCII mode", () => {
   test("the field moves when idle, with no script in it, and not under reduced motion", async ({ page }) => {
     test.skip(test.info().project.name !== "desktop", "a wide viewport, for a region left of the words (the hero's scene is on their right)");
     await page.setViewportSize({ width: 1440, height: 900 });
-    const clip = { x: 40, y: 110, width: 200, height: 180 };
+    const clip = { x: 24, y: 110, width: 200, height: 180 };
     const look = async (): Promise<string> => (await page.screenshot({ clip })).toString("base64");
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     await page.waitForTimeout(1500);
     expect(await page.locator(".lab-hero .wrap").boundingBox().then((b) => b!.x)).toBeGreaterThan(clip.x + clip.width);
     expect(await page.locator("#lab-diagram").boundingBox().then((b) => b!.y)).toBeGreaterThan(clip.y + clip.height);
@@ -391,7 +398,7 @@ test.describe("the detection lab in ASCII mode", () => {
     expect(await page.evaluate(() => document.getAnimations().filter((x) => (x.effect as KeyframeEffect).target === document.body).map((x) => [(x.effect as KeyframeEffect).pseudoElement, (x as CSSAnimation).animationName, x.playState].join(" ")).sort())).toEqual(["::after field-breathe running", "::after field-far running", "::before field-breathe running", "::before field-near running"]);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/lab/?ascii=1");
-    await expect(hero(page)).toContainText("Cloudflare edge");
+    await expect(hero(page)).toContainText("Cloudflare");
     await page.waitForTimeout(1500);
     const c = await look();
     await page.waitForTimeout(2200);
@@ -410,7 +417,7 @@ test.describe("the detection lab in ASCII mode", () => {
     for (const vm of [false, true]) {
       if (vm) await vmRun(page);
       await page.goto("/lab/?ascii=1");
-      await expect(hero(page)).toContainText("Cloudflare edge");
+      await expect(hero(page)).toContainText("Cloudflare");
       if (vm) await expect(page.locator(".li pre.ascii-dg:not([hidden])")).toContainText("lab beacon");
       await scrollThrough(page);
       expect(await audit(page), vm ? "a VM run" : "the sample").toEqual([]);
@@ -439,7 +446,7 @@ test.describe("the detection lab in ASCII mode", () => {
   test("the popup keeps clear of the sticky header for every node", async ({ page }) => {
     await page.goto("/lab/?ascii=1");
     const dg = hero(page);
-    await expect(dg).toContainText("Cloudflare edge");
+    await expect(dg).toContainText("Cloudflare");
     await dg.evaluate((pre) => pre.scrollIntoView({ block: "center", behavior: "instant" }));
     const header = await page.locator(".site-header").boundingBox();
     const nodes = await page.locator("#lab-diagram svg:visible [data-node][data-tip]").evaluateAll((els) => els.map((e) => e.getAttribute("data-node")!));

@@ -38,7 +38,7 @@ test.describe("the hero's scene in ASCII mode", () => {
         const cols = Math.max(...[...document.querySelectorAll(".lab-scene__l")].flatMap((p) => (p.textContent ?? "").split("\n").map((row) => [...row].length)));
         const rows = Math.max(...[...document.querySelectorAll(".lab-scene__l")].map((p) => (p.textContent ?? "").split("\n").length - 1));
         const cap = document.querySelector<HTMLElement>(".lab-scene__cap")!, table = document.querySelector<HTMLElement>(".lab-scene__rules")!;
-        return {
+        return { col: Number(getComputedStyle(document.documentElement).getPropertyValue("--col")),
           scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth, side: document.querySelector(".lab-scene")!.classList.contains("lab-scene--side"),
           left: el.left, right: el.right, top: el.top, bottom: el.bottom, width: scene.width, height: scene.height, wrapLeft: wrap.left, headTop: head.top,
           leadBottom: r("#lab-lead").bottom, leadRight: r("#lab-lead").right, titleRight: Math.max(...[...document.querySelector("#lab-title")!.getClientRects()].map((x) => x.right)),
@@ -59,7 +59,7 @@ test.describe("the hero's scene in ASCII mode", () => {
       expect(l.figureTop, `${w}: the figure under the scene, not under it in z`).toBeGreaterThanOrEqual(l.bottom);
       if (w >= 1440) {
         expect(l.side, `${w}: beside the title`).toBe(true);
-        expect(l.left, `${w}: at column 74 of the measure`).toBe(l.wrapLeft + 74 * 8);
+        expect(Math.round(l.right), `${w}: flush with the column's right edge`).toBe(l.wrapLeft + l.col * 8);
         expect(l.top, `${w}: its top on the eyebrow's row`).toBe(l.headTop);
         expect(l.left, `${w}: clear of the lead`).toBeGreaterThanOrEqual(l.leadRight);
         expect(l.left, `${w}: clear of the title`).toBeGreaterThanOrEqual(l.titleRight);

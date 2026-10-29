@@ -1,16 +1,16 @@
 // The lab's hero in ASCII mode (mounted by lab-page.ts as the mode's extras): the page's question as
 // a scene of characters on the page's own cell grid, the landing page's way (its src/terminal/orb.ts:
-// a small grid rebuilt from maths 30 times a second, text in a <pre> a colour). An isolated VM, its
-// edge a dotted line; four copies of one program drift in through it from its four sides, each a
-// small lit sphere of characters whose surface pattern is its hash (one shape, a new pattern each),
-// its name and hash beside it. The light follows the pointer, as the landing page's shell does.
+// a small grid rebuilt from maths 30 times a second, text in a <pre> a colour), every part a plain
+// frame on whole cells as the page's own are. An isolated VM, its frame titled; four copies of one
+// program drift in through it from its four sides, each a small box with its name in it and its
+// hash on its bottom edge; the address they will beacon to in a box at the middle.
 //
 // Then the page's story, in four phases, the caption's words lit in turn. Run: the copies come in.
-// Detect: a ring closes on each copy as the rules look at it, and the table under the scene marks
-// what each rule made of it (the known hash catches the first copy only; the unit written from /tmp
-// catches all four), the copy turning from green to amber. Correlate: each copy beacons to one
-// address, and at the second new hash the monitor opens an incident there, the copies tied to it
-// turning red. One incident: the four copies run into it. A click plays the round again; after a
+// Detect: each copy's frame doubles (╔═╗) as the rules look at it, and the table under the scene
+// marks what each rule made of it (the known hash catches the first copy only; the unit written from
+// /tmp catches all four), the copy turning from green to amber. Correlate: each copy's beacon line
+// runs to the address, and at the second new hash the monitor opens an incident there, the copies
+// tied to it turning red. One incident: the four copies run into it. A click plays the round again; after a
 // round the caption's first word says where the run itself is, further down the page.
 //
 // Cost: ~1300 cells at most, a frame well under 2 ms of maths and the text of a dozen nodes
@@ -35,9 +35,6 @@ const COPIES = [
 /** Each copy's place, by quarter (left or right, top or bottom), and the side of the VM it comes in through. */
 const QUARTER: [number, number][] = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 const FROM: ("left" | "top" | "bottom" | "right")[] = ["left", "top", "bottom", "right"];
-/** A copy's surface: a wave over the sphere whose direction and phase are its hash's first bytes. */
-const SEEDS = COPIES.map(({ sha }) => [0, 2, 4, 6].map((k, j) => { const b = parseInt(sha.slice(k, k + 2), 16) / 255; return j < 3 ? (b * 2 - 1) * 7 : b * Math.PI * 2; }));
-const NODE_SEED = [4.2, -3.1, 5.6, 0.7];
 
 // ---------- the look ----------
 /** The layers, each a <pre> of its own colour (lab.css): the VM's edge and the trails, the idle
@@ -46,16 +43,8 @@ const NODE_SEED = [4.2, -3.1, 5.6, 0.7];
 const LAYERS = ["far", "wire", "name", "g0", "g1", "g2", "g3", "g4", "detect", "detectDim", "attack", "threat", "beacon"] as const;
 type Layer = (typeof LAYERS)[number];
 const LI = Object.fromEntries(LAYERS.map((l, i) => [l, i])) as Record<Layer, number>;
-const GREENS = [LI.g0, LI.g1, LI.g2, LI.g3, LI.g4];
-/** Brightness at which each green step begins. */
-const STEPS = [0, 0.2, 0.45, 0.75, 0.9];
-/** The density ramp, a space to @; a lit body stops at the 7th. */
-const RAMP = " ·:=+*#%@";
-const LINES = "─│╲╱";
-/** The light: Lambert raised a little, a narrow specular, a floor so nothing lit is black; how much
- * of a cell's light its hash's pattern takes. */
-const AMBIENT = 0.06, DIFFUSE = 0.8, GAMMA = 1.4, SHINE = 32, SPECULAR = 0.3, PATTERN = 0.3;
-const EASE = 0.08;
+/** A frame's glyphs: plain, and doubled while the rules look at a copy or the incident opens. */
+const PLAIN = "─│┌┐└┘", DOUBLE = "═║╔╗╚╝";
 
 /** The caption's words (the first a link to the run on the page), what it says after a round, and the rules' table. */
 const CAPTION = ["run", "detect", "correlate", "one incident"];
@@ -83,8 +72,6 @@ const REST = 8, FIRST = 1.2, FADE = 0.5;
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
 const easeOut = (x: number): number => 1 - (1 - x) ** 3;
 const easeIn = (x: number): number => x * x;
-type V3 = [number, number, number];
-const norm = ([x, y, z]: V3): V3 => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 
 export function mountScene(host: HTMLElement, still: boolean): () => void {
   const el = document.createElement("div");
@@ -139,57 +126,66 @@ export function mountScene(host: HTMLElement, still: boolean): () => void {
   // ---------- size: beside the words where the screen is wide, under them where it is not ----------
   let W = 0, H = 0, form: "wide" | "narrow" = "wide";
   const buf: Uint16Array[] = []; // per layer, a character code per cell, 0 for none
-  let rect = { left: 0, top: 0, width: 1, height: 1 }; // the scene on screen, kept from a scroll or a resize
-  const place = (): void => { const b = scene.getBoundingClientRect(); rect = { left: b.left, top: b.top, width: b.width || 1, height: b.height || 1 }; };
   function size(): void {
     const cs = getComputedStyle(document.documentElement);
     const total = Math.floor(gridWidth() / CELL_W);
-    const left = parseInt(cs.getPropertyValue("--left")) || 0, cols = parseInt(cs.getPropertyValue("--cols")) || 40;
-    // Beside the words (74 columns with their gap) when at least 48 columns are left to the
-    // viewport's edge, eight of them kept clear; the scene takes up to 64. Under the words otherwise,
+    const cols = parseInt(cs.getPropertyValue("--cols")) || 40;
+    // Beside the words from 1440 px (180 cells: the column's 120 and room either side of it), 64
+    // columns flush with the column's right edge, the words keeping to the rest less two of gap
+    // (lab.css). Under the words otherwise,
     // 48 columns; not on a phone's measure, where it would take the eye from what the page is about
     // (the observer below then finds it off screen and draws nothing).
-    const room = total - left - 74 - 8;
-    const side = room >= 48;
-    W = side ? Math.min(64, room) : 48;
+    const side = total >= 180;
+    W = side ? 64 : 48;
     W -= W % 2;
     H = Math.round(W * 0.3125);
     form = W >= 56 ? "wide" : "narrow";
     el.classList.toggle("lab-scene--side", side);
+    host.classList.toggle("lab-scene-side", side);
     el.hidden = !side && cols < 60;
     el.style.setProperty("--scene-w", `${W * CELL_W}px`);
     el.style.setProperty("--scene-h", `${H}`);
     host.style.setProperty("--scene-rows", side ? String(H + 4) : "0");
+    host.style.setProperty("--scene-cols", side ? String(W) : "0");
     buf.length = 0;
     for (let i = 0; i < LAYERS.length; i++) buf.push(new Uint16Array(W * H));
     shownText.fill("\u0000");
     tallyShown.fill("\u0000");
-    place();
   }
 
   // ---------- the state ----------
   let t0 = performance.now(), last = -1, raf = 0, on = !still, seen = false, held = false, heldAt = 0;
-  const light: V3 = [-0.5, 0.5, 0.7];
-  const want: V3 = [...light] as V3;
-  let pointer: [number, number] | null = null; // the pointer's last place, client px
   /** The round under way (its start, in scene seconds) and whether the one before it ended with an incident. */
   let round: number | null = null, prevDone = false, nextRound = FIRST, real = 0, shown = -2;
   const tallyShown = ["", "", ""];
   size();
 
   const clear = (i: number): void => { for (const b of buf) b[i] = 0; };
-  const layerOf = (i: number): number => { for (let l = 0; l < buf.length; l++) if (buf[l][i]) return l; return -1; };
   /** A cell inside the VM's edge. */
   const inside = (r: number, c: number): boolean => r >= 1 && r < H - 1 && c >= 1 && c < W - 1;
   const put = (layer: number, r: number, c: number, ch: string): void => { if (r < 0 || r >= H || c < 0 || c >= W) return; const i = r * W + c; clear(i); buf[layer][i] = ch.charCodeAt(0); };
   const text = (layer: number, r: number, c: number, s: string): void => { for (let k = 0; k < s.length; k++) put(layer, r, c + k, s[k]); };
 
+
+
+  /** A frame `h` rows by `w` columns from (r0, c0) in `layer`, doubled when `dbl`; inside the VM's
+   * edge only, so a copy coming in passes through it. */
+  const frame = (layer: number, r0: number, c0: number, h: number, w: number, dbl = false): void => {
+    const g = dbl ? DOUBLE : PLAIN, r1 = r0 + h - 1, c1 = c0 + w - 1;
+    const at = (r: number, c: number, ch: string): void => { if (inside(r, c)) put(layer, r, c, ch); };
+    for (let c = c0 + 1; c < c1; c++) { at(r0, c, g[0]); at(r1, c, g[0]); }
+    for (let r = r0 + 1; r < r1; r++) { at(r, c0, g[1]); at(r, c1, g[1]); }
+    at(r0, c0, g[2]); at(r0, c1, g[3]); at(r1, c0, g[4]); at(r1, c1, g[5]);
+  };
+  /** Words from (r, c) in `layer`, inside the VM's edge only. */
+  const words = (layer: number, r: number, c: number, s: string): void => { for (let k = 0; k < s.length; k++) if (inside(r, c + k)) put(layer, r, c + k, s[k]); };
+  /** The address's box: as wide as its longest words, at the middle. */
+  const addr = (): { r: number; c: number; w: number } => { const w = (W >= 64 ? 23 : 12) + 4; return { r: Math.round(H / 2) - 1, c: Math.round(W / 2 - w / 2), w }; };
   /** Where things are: the address (the incident to be) at the middle, the copies round it. */
-  const nodeAt = (): [number, number] => [W / 2, H / 2];
   const station = (i: number): [number, number] => [W / 2 + QUARTER[i][0] * W * 0.3, H / 2 + QUARTER[i][1] * H * 0.25];
-  const entry = (i: number, ry: number): [number, number] => {
+  const entry = (i: number, w: number): [number, number] => {
     const [x, y] = station(i);
-    return FROM[i] === "left" ? [-2 * ry, y] : FROM[i] === "right" ? [W + 2 * ry, y] : FROM[i] === "top" ? [x, -ry] : [x, H + ry];
+    return FROM[i] === "left" ? [-w / 2, y] : FROM[i] === "right" ? [W + w / 2, y] : FROM[i] === "top" ? [x, -2] : [x, H + 1];
   };
 
   // ---------- one frame ----------
@@ -197,100 +193,84 @@ export function mountScene(host: HTMLElement, still: boolean): () => void {
     const sec = (t - t0) / 1000;
     if (round === null && !still && sec >= nextRound) begin(sec);
     const p = round === null ? Infinity : sec - round;
-    // The light: where the pointer is, or circling slowly on its own.
-    if (pointer) aim(pointer[0], pointer[1]);
-    else { want[0] = Math.cos(sec * 0.3) * 0.7 - 0.1; want[1] = 0.45 + Math.sin(sec * 0.3) * 0.3; want[2] = 0.7; }
-    for (let i = 0; i < 3; i++) light[i] += (want[i] - light[i]) * EASE;
-    const L = norm(light), half = norm([L[0], L[1], L[2] + 1]);
     for (const b of buf) b.fill(0);
 
-    const ry = Math.max(1.6, H * 0.13), nr = Math.max(2, H * 0.16);
-    const [nx, ny] = nodeAt();
-    // Each copy this frame: where it is, how big, its tone (0 green, 1 caught, 2 tied to the incident), or gone.
-    const copies = COPIES.map((_, i) => {
+    const a = addr(), ac = Math.round(W / 2);
+    // Each copy this frame: its box's top left and width, its tone (0 green, 1 caught, 2 tied to the
+    // incident), or gone.
+    const copies = COPIES.map(({ name }, i) => {
       const arrive = (p - i * SPAWN) / DRIFT;
       if (!(arrive >= 0) || round === null) return null;
       const merge = clamp01((p - T_ONE - i * MERGE_STEP) / MERGE);
       if (merge >= 1) return null;
-      const [ex, ey] = entry(i, ry), [sx, sy] = station(i);
-      const a = easeOut(clamp01(arrive)), m = easeIn(merge);
-      let x = ex + (sx - ex) * a, y = ey + (sy - ey) * a;
-      x += (nx - x) * m; y += (ny - y) * m;
+      const w = name.length + 4;
+      const [ex, ey] = entry(i, w), [sx, sy] = station(i);
+      const k = easeOut(clamp01(arrive)), m = easeIn(merge);
+      let x = ex + (sx - ex) * k, y = ey + (sy - ey) * k;
+      x += (W / 2 - x) * m; y += (H / 2 - y) * m;
       const tone = p >= tieAt(i) ? 2 : p >= T_DETECT + i * DETECT_STEP + RING ? 1 : 0;
-      return { x, y, r: ry * (1 - 0.5 * m), tone, merge, arrive };
+      return { r: Math.round(y) - 1, c: Math.round(x - w / 2), w, tone, merge, arrive };
     });
-    const merged = round === null ? (prevDone ? 4 : 0) : COPIES.filter((_, i) => p >= T_ONE + i * MERGE_STEP + MERGE).length;
 
-    // The VM's edge, its name on it.
-    for (let c = 0; c < W; c += 2) { put(LI.far, 0, c, "·"); put(LI.far, H - 1, c, "·"); }
-    for (let r = 1; r < H - 1; r++) { put(LI.far, r, 0, "·"); put(LI.far, r, W - 1, "·"); }
+    // The VM's frame, its name on it.
+    for (let c = 0; c < W; c++) { put(LI.far, 0, c, c === 0 ? "┌" : c === W - 1 ? "┐" : "─"); put(LI.far, H - 1, c, c === 0 ? "└" : c === W - 1 ? "┘" : "─"); }
+    for (let r = 1; r < H - 1; r++) { put(LI.far, r, 0, "│"); put(LI.far, r, W - 1, "│"); }
     text(LI.wire, 0, 2, form === "wide" ? " lab-vm · isolated " : " lab-vm ");
-    // The trails the copies leave coming in, gone a moment after they arrive.
-    copies.forEach((cp, i) => {
-      if (!cp || p > i * SPAWN + DRIFT + 0.8) return;
-      const [ex, ey] = entry(i, ry);
-      line(Math.max(0, Math.min(W - 1, ex)), Math.max(0, Math.min(H - 1, ey)), cp.x, cp.y, (r, c, _g, _s, k) => { if (inside(r, c) && (k & 1) === 0) put(LI.far, r, c, "·"); });
+    // The beacon lines: from each copy's side across to the address's column, then down (or up) to
+    // its frame, an arrowhead there; red once the copy is in the incident.
+    const ways = copies.map((cp, i) => {
+      if (!cp || cp.merge > 0) return null;
+      const up = QUARTER[i][1] > 0, left = QUARTER[i][0] < 0;
+      const row = cp.r + 1, col = ac + (left ? -2 : 2), to = up ? a.r + 3 : a.r - 1;
+      const cells: [number, number][] = [];
+      for (let c = left ? cp.c + cp.w : cp.c - 1; left ? c < col : c > col; c += left ? 1 : -1) cells.push([row, c]);
+      const turn = cells.length;
+      for (let r = row; up ? r >= to : r <= to; r += up ? -1 : 1) cells.push([r, col]);
+      // Along the row, the turn, down (or up) the column, the head.
+      const glyphs = cells.map((_, j) => (j === cells.length - 1 ? (up ? "▲" : "▼") : j < turn ? "─" : j > turn ? "│" : up ? (left ? "┘" : "└") : left ? "┐" : "┌"));
+      return { cells, glyphs };
     });
-    // The beacon lines, drawn from each copy to the address; red once the copy is in the incident.
-    copies.forEach((cp, i) => {
-      if (!cp) return;
+    ways.forEach((way, i) => {
+      if (!way) return;
       const k = clamp01((p - T_CORR - i * LINK_STEP) / LINK_DRAW);
       if (k <= 0) return;
-      const layer = p >= tieAt(i) ? LI.threat : LI.detectDim;
-      line(cp.x, cp.y, nx, ny, (r, c, g, s) => { if (s <= k && inside(r, c)) put(layer, r, c, LINES[g]); });
+      const layer = p >= tieAt(i) ? LI.threat : LI.detectDim, n = Math.ceil(k * way.cells.length);
+      way.cells.slice(0, n).forEach(([r, c], j) => put(layer, r, c, way.glyphs[j]));
     });
 
-    // The address, and the incident it becomes.
+    // The copies, a box each: green, amber once caught, red once tied; doubled while the rules look.
+    copies.forEach((cp, i) => {
+      if (!cp) return;
+      const look = (p - T_DETECT - i * DETECT_STEP) / RING;
+      const layer = cp.tone === 2 ? LI.attack : cp.tone === 1 ? LI.detect : LI.g1;
+      frame(look >= 0 && look <= 1 ? LI.detect : layer, cp.r, cp.c, 3, cp.w, look >= 0 && look <= 1);
+      // The name typed in once it is in, the hash on the bottom edge after it.
+      if (cp.merge > 0 || cp.arrive < 1) return;
+      const { name, sha } = COPIES[i];
+      const n = Math.floor((p - i * SPAWN - DRIFT) * TYPE_CPS);
+      words(LI.name, cp.r + 1, cp.c + 2, name.slice(0, n));
+      if (form === "wide" && n > name.length) words(LI.wire, cp.r + 2, cp.c + 2, ` ${sha.slice(0, Math.min(4, n - name.length))} `);
+    });
+
+    // The address, and the incident it becomes: its frame red, doubled as it opens, pulsing while it
+    // stands; drawn over the copies running into it.
     const open = round !== null && p >= T_OPEN;
     const fading = round !== null && prevDone && p < FADE;
-    if (open || fading || (round === null && prevDone)) {
-      const grow = fading ? 1 - p / FADE : round === null ? 1 : easeOut(clamp01((p - T_OPEN) / 0.4));
-      sphere(nx, ny, nr * (0.4 + 0.6 * grow) * (1 + 0.06 * merged) * (fading ? grow : 1), NODE_SEED, sec, 2, L, half);
-    } else {
-      // An address nothing has opened yet: a small dotted ring round a hollow dot.
-      ring(nx, ny, nr * 0.6, 0.4, (r, c, k) => { if ((k & 1) === 0) put(LI.wire, r, c, "·"); }, true);
-      put(LI.wire, Math.floor(ny), Math.floor(nx), "○");
-    }
-    // The copies over their lines.
-    copies.forEach((cp, i) => { if (cp) sphere(cp.x, cp.y, cp.r, SEEDS[i], sec * 0.9 + i, cp.tone, L, half); });
-    // A ring closing on each copy as the rules look at it.
-    copies.forEach((cp, i) => {
-      const k = (p - T_DETECT - i * DETECT_STEP) / RING;
-      if (!cp || k < 0 || k > 1) return;
-      ring(cp.x, cp.y, cp.r * (2.4 - 1.3 * easeOut(k)), 0.45, (r, c) => put(LI.detect, r, c, ":"), false);
-    });
-    // The incident opening: a ring out from it, amber; then a slow pulse, dim red, while it stands.
-    if (open && p < T_OPEN + 0.7) ring(nx, ny, nr * (1.1 + 1.4 * easeOut((p - T_OPEN) / 0.7)), 0.45, (r, c) => put(LI.detect, r, c, ":"), false);
+    const incident = open || (round === null && prevDone);
+    for (let r = a.r + 1; r < a.r + 2; r++) for (let c = a.c + 1; c < a.c + a.w - 1; c++) put(LI.far, r, c, " ");
     const since = still ? -1 : open ? p - T_OPEN - 0.7 : round === null && prevDone ? sec : -1;
-    if (since >= 0) {
-      const k = (since % 1.8) / 1.4;
-      if (k <= 1) ring(nx, ny, nr * (1.15 + 1.1 * k), 0.4, (r, c) => put(LI.threat, r, c, "·"), false);
-    }
-    // The beacons: a dot along each line, copy to address, while the copy is there to send it.
-    copies.forEach((cp, i) => {
-      if (!cp || still || cp.merge > 0 || p < T_CORR + i * LINK_STEP + LINK_DRAW) return;
-      const s = (sec * 0.8 + i * 0.27) % 1;
-      const r = Math.floor(cp.y + (ny - cp.y) * s), c = Math.floor(cp.x + (nx - cp.x) * s);
-      if (!inside(r, c)) return;
-      const l = layerOf(r * W + c);
-      if (l === LI.threat || l === LI.detectDim || l < 0) put(LI.beacon, r, c, "∙");
-    });
-
-    // The labels: each copy's name and hash, typed in once it is in; the address's, under it.
-    copies.forEach((cp, i) => {
-      if (!cp || cp.merge > 0 || cp.arrive < 1) return;
-      const { name, sha } = COPIES[i];
-      const full = form === "wide" ? `${name} ${sha.slice(0, 4)}` : name;
-      const n = Math.min(full.length, Math.floor((p - i * SPAWN - DRIFT) * TYPE_CPS));
-      const [sx, sy] = station(i);
-      const r = QUARTER[i][1] < 0 ? Math.floor(sy - ry) - 1 : Math.floor(sy + ry) + 1;
-      const c = Math.max(2, Math.min(W - 2 - full.length, Math.round(sx - full.length / 2)));
-      text(LI.name, r, c, full.slice(0, Math.min(n, name.length)));
-      if (n > name.length + 1) text(LI.wire, r, c + name.length + 1, full.slice(name.length + 1, n));
-    });
+    const pulse = since >= 0 && since % 1.8 < 0.9;
+    frame(incident ? (open && p < T_OPEN + 0.7 ? LI.detect : pulse ? LI.threat : LI.attack) : fading ? LI.threat : LI.wire, a.r, a.c, 3, a.w, open && p < T_OPEN + 0.7);
     const tied = round === null ? (prevDone ? 4 : 0) : COPIES.filter((_, i) => p >= tieAt(i)).length;
     const nodeLabel = tied ? (W >= 64 ? `one incident · ${tied} hashes` : "one incident") : fading ? "" : form === "wide" ? "lab beacon :8080" : ":8080";
-    if (nodeLabel) text(tied ? LI.attack : LI.wire, Math.floor(ny + nr) + 1, Math.round(nx - nodeLabel.length / 2), nodeLabel);
+    if (nodeLabel) text(tied ? LI.attack : LI.wire, a.r + 1, Math.round(W / 2 - nodeLabel.length / 2), nodeLabel);
+
+    // The beacons: a dot along each line, copy to address, while the copy is there to send it.
+    ways.forEach((way, i) => {
+      if (!way || still || p < T_CORR + i * LINK_STEP + LINK_DRAW) return;
+      const [r, c] = way.cells[Math.floor(((sec * 0.8 + i * 0.27) % 1) * (way.cells.length - 1))];
+      put(LI.beacon, r, c, "●");
+    });
 
     // The caption: the phase's word lit; after a round the link says where the run is, for a while.
     const ph = round === null ? -1 : p < T_DETECT ? 0 : p < T_CORR ? 1 : p < T_ONE ? 2 : p < T_END ? 3 : -1;
@@ -335,74 +315,6 @@ export function mountScene(host: HTMLElement, still: boolean): () => void {
   }
   function begin(sec: number): void { round = sec; real = 0; nextRound = Infinity; }
 
-  /** Where the light is wanted for a pointer at client (x, y): never from straight ahead, so the spheres keep their depth. */
-  function aim(x: number, y: number): void {
-    want[0] = Math.tanh(((x - (rect.left + rect.width / 2)) / rect.width) * 1.6) * 0.8;
-    want[1] = Math.tanh(((rect.top + rect.height / 2 - y) / rect.height) * 1.6) * 0.6 + 0.2;
-    want[2] = 0.7;
-  }
-
-  // ---------- rasterizing ----------
-  /** A lit sphere of characters at (cx, cy), ry rows tall (twice that across, the cell being half as
-   * wide as tall), its surface turned by `spin` and patterned by `seed`; green (0), caught (1) or the
-   * incident's (2). Inside the VM's edge only. */
-  function sphere(cx: number, cy: number, ry: number, seed: number[], spin: number, tone: number, L: V3, half: V3): void {
-    if (ry < 0.4) return;
-    const cs = Math.cos(spin * 0.5), sn = Math.sin(spin * 0.5);
-    for (let r = Math.max(1, Math.floor(cy - ry)); r <= Math.min(H - 2, Math.ceil(cy + ry)); r++) {
-      const v = (r + 0.5 - cy) / ry;
-      for (let c = Math.max(1, Math.floor(cx - 2 * ry)); c <= Math.min(W - 2, Math.ceil(cx + 2 * ry)); c++) {
-        const u = (c + 0.5 - cx) / (2 * ry);
-        const d2 = u * u + v * v;
-        if (d2 > 1) continue;
-        const z = Math.sqrt(1 - d2), y = -v;
-        const diff = Math.max(0, u * L[0] + y * L[1] + z * L[2]);
-        const spec = Math.pow(Math.max(0, u * half[0] + y * half[1] + z * half[2]), SHINE);
-        const tx = u * cs + z * sn, tz = -u * sn + z * cs;
-        const tex = 1 - PATTERN + PATTERN * (0.5 + 0.5 * Math.sin(seed[0] * tx + seed[1] * y + seed[2] * tz + seed[3]));
-        const val = Math.min(1, AMBIENT + Math.pow(diff, GAMMA) * DIFFUSE * tex + spec * SPECULAR);
-        const g = Math.max(1, Math.min(7, Math.floor(val * 7.999)));
-        let layer: number;
-        if (tone === 0) { let s = 0; while (s < STEPS.length - 1 && val >= STEPS[s + 1]) s++; layer = GREENS[s]; }
-        else if (tone === 1) layer = val >= STEPS[2] ? LI.detect : LI.detectDim;
-        else layer = val >= STEPS[2] ? LI.attack : LI.threat;
-        const i = r * W + c;
-        clear(i);
-        buf[layer][i] = RAMP.charCodeAt(g);
-      }
-    }
-  }
-  /** The cells of a ring rho rows out from (cx, cy) (twice that across), `width` rows thick, inside
-   * the VM's edge; `any` puts it over whatever is there, otherwise only on empty cells and lines. */
-  function ring(cx: number, cy: number, rho: number, width: number, set: (r: number, c: number, k: number) => void, any: boolean): void {
-    let k = 0;
-    for (let r = Math.max(1, Math.floor(cy - rho - 1)); r <= Math.min(H - 2, Math.ceil(cy + rho + 1)); r++) {
-      for (let c = Math.max(1, Math.floor(cx - 2 * rho - 2)); c <= Math.min(W - 2, Math.ceil(cx + 2 * rho + 2)); c++) {
-        const e = Math.hypot((c + 0.5 - cx) / 2, r + 0.5 - cy);
-        if (Math.abs(e - rho) > width) continue;
-        const l = layerOf(r * W + c);
-        if (!any && l >= 0 && l !== LI.far && l !== LI.detectDim && l !== LI.threat) continue;
-        set(r, c, k++);
-      }
-    }
-  }
-  /** A line between two points, a cell at a time along its longer axis, with the glyph of its run
-   * through that cell (an index into LINES: ─ along a row, │ down a column, ╲ or ╱ where it changes
-   * both); `s` is how far along the line the cell is (0 to 1), `k` which step. Neither end is drawn. */
-  function line(x0: number, y0: number, x1: number, y1: number, set: (r: number, c: number, g: number, s: number, k: number) => void): void {
-    const dx = x1 - x0, dy = y1 - y0;
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
-    const down = (dx > 0) === (dy > 0);
-    let pr = Math.floor(y0), pc = Math.floor(x0);
-    for (let s = 1; s < steps; s++) {
-      const r = Math.floor(y0 + (dy * s) / steps), c = Math.floor(x0 + (dx * s) / steps);
-      const nr = Math.floor(y0 + (dy * (s + 1)) / steps), nc = Math.floor(x0 + (dx * (s + 1)) / steps);
-      const g = r === pr && r === nr ? 0 : c === pc && c === nc ? 1 : down ? 2 : 3;
-      if (r >= 0 && r < H && c >= 0 && c < W) set(r, c, g, s / steps, s);
-      pr = r; pc = c;
-    }
-  }
-
   // ---------- the loop: 30 frames a second while on screen and in view; one frame when still ----------
   function tick(t: number): void {
     raf = 0;
@@ -437,8 +349,7 @@ export function mountScene(host: HTMLElement, still: boolean): () => void {
   pause.textContent = "‖";
   pause.addEventListener("click", () => setHeld(!held));
   if (still) pause.hidden = true;
-  // The light follows the pointer across the page; a click on the scene plays the round again, now.
-  const onMove = (e: PointerEvent): void => { if (e.pointerType === "mouse") pointer = [e.clientX, e.clientY]; };
+  // A click on the scene plays the round again, now.
   const onClick = (): void => {
     if (still) return;
     setHeld(false);
@@ -447,9 +358,7 @@ export function mountScene(host: HTMLElement, still: boolean): () => void {
     if (round !== null) prevDone = now - round >= T_OPEN;
     begin(now);
   };
-  addEventListener("pointermove", onMove, { passive: true });
   scene.addEventListener("click", onClick);
-  addEventListener("scroll", place, { passive: true });
   /** The one still frame: the four copies caught and tied to the one incident, the table filled in, the words that say so. */
   const stillFrame = (): void => {
     el.classList.add("lab-scene--still");
@@ -467,11 +376,11 @@ export function mountScene(host: HTMLElement, still: boolean): () => void {
     if (raf) cancelAnimationFrame(raf);
     io.disconnect();
     document.removeEventListener("visibilitychange", onVisible);
-    removeEventListener("pointermove", onMove);
-    removeEventListener("scroll", place);
     removeEventListener("resize", onResize);
     document.documentElement.classList.remove("ascii-held");
     el.remove();
     host.style.removeProperty("--scene-rows");
+    host.style.removeProperty("--scene-cols");
+    host.classList.remove("lab-scene-side");
   };
 }

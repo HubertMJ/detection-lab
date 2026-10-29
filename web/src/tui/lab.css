@@ -25,9 +25,9 @@ html.ascii #lab-panel :is(.btn--ghost, .btn--primary):is(:hover, :focus-visible)
 html.ascii #lab-panel .btn:disabled { color: var(--text-faint); background: none; }
 
 /* ---------- the hero's figure ---------- */
-/* It breaks out of the measure so the wide drawing has its columns on a desktop: as wide as the
- * figure's columns, centred on the measure's axis by its own whole-cell offset. */
-html.ascii .lab-hero .lab-diagram { width: calc(var(--fig) * var(--cw)); max-width: none; margin: var(--row) 0 0 calc((var(--fig-left) - var(--left)) * var(--cw)); }
+/* It takes the column's whole width, past the measure, so it shares the column's edges with the
+ * header and the hero. */
+html.ascii .lab-hero .lab-diagram { width: calc(var(--col) * var(--cw)); max-width: none; margin: var(--row) 0 0; }
 /* The wide drawing needs its columns; narrower than that the tall one shows. */
 html.ascii .lab-diagram__svg--wide { display: none; }
 html.ascii .lab-diagram__svg--narrow { display: block; }
@@ -221,8 +221,8 @@ html.ascii #lab-panel .lab-vm-tile__c { display: block; color: var(--text-muted)
 html.ascii #lab-panel .li { display: flex; flex-direction: column; gap: var(--row); }
 html.ascii #lab-panel .li-lead { color: var(--text-muted); max-width: calc(80 * var(--cw)); }
 html.ascii #lab-panel .li-lead em { font-style: normal; color: var(--text); }
-/* The figure breaks out of the measure like the hero's, so the wide drawing has its columns. */
-html.ascii #lab-panel .li-figure { width: calc(var(--fig) * var(--cw)); max-width: none; margin-left: calc((var(--fig-left) - var(--left)) * var(--cw)); }
+/* The figure takes the column's whole width like the hero's. */
+html.ascii #lab-panel .li-figure { width: calc(var(--col) * var(--cw)); max-width: none; margin-left: 0; }
 html.ascii .li-svg--wide { display: none; }
 html.ascii .li-svg--narrow { display: block; }
 @media (min-width: 1440px) { html.ascii .li-svg--wide { display: block; } html.ascii .li-svg--narrow { display: none; } }
@@ -278,15 +278,17 @@ html.ascii svg.ascii-src { contain: strict; }
 html.ascii .ascii-dg-wrap { will-change: transform; contain: layout paint; }
 
 /* ---------- the hero's scene (hero.ts) ---------- */
-/* Beside the words on a wide screen, at column 74 of the measure, as tall as the scene with its
- * caption and the rules' table, its top on the eyebrow's row; under the words on a laptop; not on a
+/* Beside the words on a wide screen, flush with the column's right edge, as tall as the scene with
+ * its caption and the rules' table, its top on the eyebrow's row, the words in the column's rest
+ * less two of gap; under the words on a laptop; not on a
  * phone. The scene is one <pre> a colour over the same cells; under it the caption (the link to the
  * run, the phases' words, the pause control at the row's end) and the table. The sizes come from the
  * script, in cells and rows. */
 html.ascii .lab-hero__head { position: relative; min-height: calc(var(--scene-rows, 0) * var(--row)); }
 .lab-scene { position: relative; width: var(--scene-w); margin: var(--row) 0 0; user-select: none; -webkit-user-select: none; }
-.lab-scene--side { position: absolute; top: 0; left: calc(74 * var(--cw)); margin: 0; }
-.lab-scene__scene { position: relative; width: var(--scene-w); height: calc(var(--scene-h) * var(--row)); cursor: pointer; contain: strict; }
+html.ascii .lab-hero__head.lab-scene-side > :not(.lab-scene) { max-width: calc((var(--col) - var(--scene-cols) - 2) * var(--cw)); }
+.lab-scene--side { position: absolute; top: 0; left: calc((var(--col) - var(--scene-cols)) * var(--cw)); margin: 0; }
+.lab-scene__scene { position: relative; width: var(--scene-w); height: calc(var(--scene-h) * var(--row)); cursor: pointer; contain: strict; background: var(--bg); }
 .lab-scene--still .lab-scene__scene { cursor: default; }
 .lab-scene__l { position: absolute; left: 0; top: 0; margin: 0; font: inherit; line-height: var(--row); white-space: pre; pointer-events: none; }
 .lab-scene__far { color: #323f36; }
