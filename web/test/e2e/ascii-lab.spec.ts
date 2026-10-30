@@ -297,7 +297,7 @@ test.describe("the detection lab in ASCII mode", () => {
     await expect.poll(() => page.locator("#lab-diagram .ascii-dg-lit").count(), { timeout: 12000 }).toBeGreaterThan(0);
     // The packets' layer carries dots only; a flash carries its frame, never a letter nor a dot in place of a space.
     expect(await page.locator("#lab-diagram .ascii-dg-pk:not([hidden])").first().evaluate((el) => (el.textContent ?? "").replace(/[●•·\s]/g, ""))).toBe("");
-    expect(await page.locator("#lab-diagram .ascii-dg-lit").first().evaluate((el) => (el.textContent ?? "").replace(/[\s╔╗╚╝═║╠╣╦╩╬]/g, ""))).toBe("");
+    expect(await page.locator("#lab-diagram .ascii-dg-lit").first().evaluate((el) => (el.textContent ?? "").replace(/[\s┌┐└┘─│├┤┬┴┼]/g, ""))).toBe("");
     // Letters and digits in the drawing, by position, read five times half a second apart: the same.
     const letters = (): Promise<string> => dg.evaluate((pre) => (pre.textContent ?? "").replace(/[^\p{L}\p{N}\n]/gu, " "));
     const first = await letters();
@@ -336,7 +336,7 @@ test.describe("the detection lab in ASCII mode", () => {
     const cells = (sel: string) => layer.locator(sel).evaluateAll((es) => es.reduce((n, e) => n + [...(e.textContent ?? "")].length, 0));
     await expect.poll(() => cells(".on.b-incident:not(.fill)")).toBeGreaterThan(10);
     expect(await cells(".on.b-attack:not(.fill)"), "the copies lit").toBeGreaterThan(30);
-    expect(await page.locator(".li .ascii-dg-lit").evaluateAll((els) => els.map((e) => (e.textContent ?? "").replace(/[\s╔╗╚╝═║╠╣╦╩╬]/g, "")).join(""))).toBe("");
+    expect(await page.locator(".li .ascii-dg-lit").evaluateAll((els) => els.map((e) => (e.textContent ?? "").replace(/[\s┌┐└┘─│├┤┬┴┼]/g, "")).join(""))).toBe("");
   });
 
   // Under reduced motion nothing rides: one route stays lit instead, its lines hot and its boxes on,
