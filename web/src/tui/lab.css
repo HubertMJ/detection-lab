@@ -335,7 +335,7 @@ html.ascii .lab-hero__head.lab-scene-side > :not(.lab-scene) { max-width: calc((
   html.js:not(.ascii) .hero-scene {
     --cw: 8px; --row: 16px;
     --sc-far: #36423c; --sc-wire: #75857b; --sc-g0: #2b4b3c; --sc-g1: #3e936e; --sc-g2: var(--accent); --sc-g3: #aef0cf; --sc-g4: #eefcf4; --sc-detect-dim: #8c6d2c; --sc-threat: #b04d42;
-    display: block; box-sizing: content-box; width: calc(48 * var(--cw)); min-height: calc(19 * var(--row) + 29px);
+    display: block; box-sizing: content-box; width: calc(48 * var(--cw)); min-height: calc(19 * var(--row) + 37px);
     margin: 1.75rem 0 0; padding: 20px 20px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
     font: 400 13.2879px/16px "LabMono", ui-monospace, monospace; letter-spacing: 0; color: var(--text-muted);
     font-variant-ligatures: none; font-kerning: none; font-feature-settings: "liga" 0, "kern" 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
@@ -354,7 +354,7 @@ html.ascii .lab-hero__head.lab-scene-side > :not(.lab-scene) { max-width: calc((
   html.js:not(.ascii) .lab-hero__head > * { grid-column: 1; }
   html.js:not(.ascii) .lab-hero__head > .hero-scene { grid-column: 2; grid-row: 1 / -1; align-self: start; margin: 0; }
 }
-.hero-scene .lab-scene { width: auto; margin: 0; }
+.hero-scene .lab-scene { display: flex; flex-direction: column; width: auto; margin: 0; }
 .hero-scene .lab-scene__scene { background: none; }
 .hero-scene .lab-scene__far { color: var(--sc-far); }
 .hero-scene .lab-scene__wire { color: var(--sc-wire); }
@@ -365,9 +365,10 @@ html.ascii .lab-hero__head.lab-scene-side > :not(.lab-scene) { max-width: calc((
 .hero-scene .lab-scene__g4 { color: var(--sc-g4); }
 .hero-scene .lab-scene__detectDim { color: var(--sc-detect-dim); }
 .hero-scene .lab-scene__threat { color: var(--sc-threat); }
-/* The caption a row of its own under a rule, as a card's footer; the rules' table under it. */
-.hero-scene .lab-scene__cap { margin-top: 12px; padding: 12px 0 0; border-top: 1px solid var(--border); }
+/* The rules' table under the scene, then the caption a row of its own under a rule, the card's last, as
+ * a card's footer. */
+.hero-scene .lab-scene__cap { order: 1; margin-top: 12px; padding: 12px 0 0; border-top: 1px solid var(--border); }
 .hero-scene .lab-scene__cap a { text-decoration: none; }
 .hero-scene .lab-scene__cap a:hover { text-decoration: underline; }
 .hero-scene .lab-scene__pause:hover, .hero-scene .lab-scene__pause:focus-visible { border-radius: var(--radius-sm); }
-.hero-scene .lab-scene__rules { margin-top: 4px; padding: 0; }
+.hero-scene .lab-scene__rules { margin-top: 12px; padding: 0; }
