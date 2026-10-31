@@ -31,6 +31,18 @@ setupAscii("", { cell: CELL, background: false, grid: "#lab-diagram", extras: (s
   const offBoxes = frameBoxes();
   return () => { offBoxes(); offScene(); };
 } });
+// The same scene in the normal look, in a card beside the words (owner decision 2026-10-31): mounted
+// while the mode is off, taken away the moment it comes on (setupAscii then mounts its own), and back
+// when it goes off again.
+const root = document.documentElement, sceneSlot = document.getElementById("hero-scene");
+let offNormal: (() => void) | null = null;
+const syncScene = (): void => {
+  const want = !!sceneSlot && !root.classList.contains("ascii");
+  if (want && !offNormal) offNormal = mountScene(sceneSlot, matchMedia("(prefers-reduced-motion: reduce)").matches, true);
+  else if (!want && offNormal) { offNormal(); offNormal = null; }
+};
+new MutationObserver(syncScene).observe(root, { attributes: true, attributeFilter: ["class"] });
+syncScene();
 
 // A greeting for whoever opens the console, with the commit this image was built from.
 sayHello({ repo: "detection-lab", buildInfo: "/lab/build.json" });

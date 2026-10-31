@@ -73,7 +73,8 @@ const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
 const easeOut = (x: number): number => 1 - (1 - x) ** 3;
 const easeIn = (x: number): number => x * x;
 
-export function mountScene(host: HTMLElement, still: boolean): () => void {
+/** `normal`: in the normal look (the mode off), in the hero's card (lab.css), not on the grid. */
+export function mountScene(host: HTMLElement, still: boolean, normal = false): () => void {
   const el = document.createElement("div");
   el.className = "lab-scene";
   const scene = document.createElement("div");
@@ -135,14 +136,16 @@ export function mountScene(host: HTMLElement, still: boolean): () => void {
     // (lab.css). Under the words otherwise,
     // 48 columns; not on a phone's measure, where it would take the eye from what the page is about
     // (the observer below then finds it off screen and draws nothing).
-    const side = total >= 180;
+    // In the normal look the stylesheet places the card, beside the words on a desktop and under them
+    // on a tablet, the scene 48 columns in both; not on a phone.
+    const side = !normal && total >= 180;
     W = side ? 64 : 48;
     W -= W % 2;
     H = Math.round(W * 0.3125);
     form = W >= 56 ? "wide" : "narrow";
     el.classList.toggle("lab-scene--side", side);
     host.classList.toggle("lab-scene-side", side);
-    el.hidden = !side && cols < 60;
+    el.hidden = normal ? !matchMedia("(min-width: 760px)").matches : !side && cols < 60;
     el.style.setProperty("--scene-w", `${W * CELL_W}px`);
     el.style.setProperty("--scene-h", `${H}`);
     host.style.setProperty("--scene-rows", side ? String(H + 4) : "0");
