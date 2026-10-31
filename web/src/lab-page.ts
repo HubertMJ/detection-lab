@@ -294,7 +294,14 @@ function frameBoxes(): () => void {
     const records = queued.splice(0);
     if (records.some((r) => (r.type === "attributes" ? boxy(r.target) || (r.target as Element).matches(".li-caption") : [...r.addedNodes, ...r.removedNodes].some(boxy)))) sync();
   };
-  const mo = new MutationObserver((records) => { queued.push(...records); if (!due) due = window.setTimeout(look, 100); });
+  // A box that comes is framed at once, before it is painted (a panel redrawn for a picked copy
+  // brings new boxes: framed a tick later, they blinked); the rest waits for the look.
+  const brings = (r: MutationRecord): boolean => r.type === "childList" && [...r.addedNodes].some((n) => n instanceof Element && (n.matches(BOXES) || !!n.querySelector(BOXES)));
+  const mo = new MutationObserver((records) => {
+    if (records.some(brings)) { sync(); return; }
+    queued.push(...records);
+    if (!due) due = window.setTimeout(look, 100);
+  });
   mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
   return () => {
     mo.disconnect();
