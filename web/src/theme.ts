@@ -19,7 +19,7 @@ try {
 // (styles.css, :active-view-transition-type). Set here, in the render-blocking script, because
 // pagereveal fires before the first frame of the new page. Any other move keeps the plain
 // cross-fade.
-const DESKTOPS = ["/cluster/", "/", "/lab/", "/work/vllm/", "/work/bridge/", "/work/flota/"];
+const DESKTOPS = ["/cluster/", "/", "/lab/", "/work/vllm/", "/work/bridge/", "/work/flota/", "/work/labs/"];
 const desktop = (url: string | undefined): number => {
   if (!url) return -1;
   try {
