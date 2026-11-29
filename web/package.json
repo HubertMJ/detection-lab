@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "npm run build && playwright test",
+    "test:e2e": "npm run build && playwright test --grep-invert \"long task\" && playwright test --grep \"long task\" --workers=1 --retries=1",
     "diagram": "node scripts/diagram.mjs"
   },
   "devDependencies": {

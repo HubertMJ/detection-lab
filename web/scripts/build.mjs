@@ -42,7 +42,9 @@ await mkdir(join(out, "lab", "assets"), { recursive: true });
 
 const result = await esbuild.build({
   absWorkingDir: root,
-  entryPoints: ["src/lab-page.ts", "src/theme.ts", "src/styles.css"],
+  // src/tui/lab.css is the page's grid in ASCII mode, a stylesheet of its own linked after styles.css,
+  // so its rules outrank styles.css's at equal specificity.
+  entryPoints: ["src/lab-page.ts", "src/theme.ts", "src/styles.css", "src/tui/lab.css"],
   outdir: join(out, "lab", "assets"),
   entryNames: "[name]-[hash]",
   bundle: true,
@@ -51,8 +53,8 @@ const result = await esbuild.build({
   target: ["es2022", "chrome110", "firefox110", "safari16"],
   metafile: true,
   legalComments: "none",
-  // ASCII mode's font (src/ascii/fonts), emitted beside the CSS with a content hash like the rest.
-  loader: { ".woff2": "file" },
+  // ASCII mode's font (src/ascii/fonts) and the grid's field tiles, emitted beside the CSS with a content hash like the rest.
+  loader: { ".woff2": "file", ".svg": "file" },
   assetNames: "[name]-[hash]",
   logLevel: "warning",
   plugins: [trafficPlugin],

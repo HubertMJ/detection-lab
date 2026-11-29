@@ -7,12 +7,14 @@
 // true), which labels itself as generated, not a run on real machines.
 
 import { setupAscii } from "./ascii";
+import { CELL, frame } from "./ascii/tui";
 import { sayHello } from "./console-hello";
 import labReplay from "./lib/lab-replay.json";
 import { byId } from "./lib/dom";
 import { isLabRawRecords, isLabReplay, isLabRunControl, isLabVmStatus, type LabReplay, type LabRunControl, type LabVmStatus } from "./lib/lab";
 import { setupThemeToggle } from "./lib/theme-toggle";
 import { mountNodePanels } from "./node-panel";
+import { mountScene } from "./tui/hero";
 import { mountDiagram, type RunPhase } from "./ui/diagram";
 import { mountLab } from "./ui/lab";
 import { replayFromRaw, updateRunControl } from "./ui/lab-live";
@@ -20,7 +22,15 @@ import { mountLabVm, updateVmStatus } from "./ui/lab-vm";
 
 document.documentElement.classList.add("js");
 setupThemeToggle();
-setupAscii("Detection lab");
+// ASCII mode here is a TUI on one character grid (src/tui/lab.css): the h1 is set large, no banner; the
+// field behind the page is the stylesheet's; the hero holds the page's question as a scene beside the
+// title (src/tui/hero.ts); the hero's figure gets a frame, and so do the run panel's boxes and the
+// steps, as they come (see frameBoxes).
+setupAscii("", { cell: CELL, background: false, grid: "#lab-diagram", extras: (still) => {
+  const offScene = mountScene(byId("lab-hero-head"), still);
+  const offBoxes = frameBoxes();
+  return () => { offBoxes(); offScene(); };
+} });
 
 // A greeting for whoever opens the console, with the commit this image was built from.
 sayHello({ repo: "detection-lab", buildInfo: "/lab/build.json" });
@@ -254,6 +264,51 @@ function heroVm(real: boolean): void {
   link.href = "/cluster/#correlation";
   link.textContent = "the self-defending cluster";
   next.append(link, ", where real rules catch them.");
+}
+
+/** The boxes of the run panel and the steps, framed on the grid in ASCII mode. The panel's modules
+ * (ui/lab.ts, ui/lab-vm.ts, ui/lab-incident.ts) draw them, and draw them again as a run arrives or the
+ * visitor picks a copy, and a real run rewrites the steps: so each is framed when it comes, and framed
+ * again when a redraw takes its frame away. Returns what takes the frames away with the mode. */
+const BOXES = ".lab-steps > li, .lab-copy-card, .lab-rules, .lab-risk, .lab-incident, .lab-coverage, .lab-vm-status, .lab-run, .lab-rp, .lab-vm-timeline, .lab-vm-copy, .lab-vm-tile, .li-figure, .li-caption:not([hidden]), .li-rulecard";
+function frameBoxes(): () => void {
+  const main = byId("main");
+  const frames = new Map<HTMLElement, () => void>();
+  const sync = (): void => {
+    for (const [el, off] of frames) {
+      if (el.isConnected && el.matches(BOXES) && el.querySelector(":scope > .box__frame")) continue;
+      off();
+      frames.delete(el);
+    }
+    for (const el of main.querySelectorAll<HTMLElement>(BOXES)) if (!frames.has(el)) frames.set(el, frame(el));
+  };
+  sync();
+  // Only for a change that can bring or take a box: a box (or what holds one) come or gone, or shown
+  // or hidden. Not for the many that cannot: packets, flashes, frames redrawn, a feed's lines.
+  const boxy = (n: Node): boolean => n instanceof Element && (n.matches(BOXES) || !!n.querySelector(BOXES) || n.classList.contains("tui-box") || n.classList.contains("box__frame"));
+  // Looked at a little later, in a task of its own (a replay writes a line a tick, and the look at
+  // what came is not free on a slow phone): a burst of changes costs one look.
+  let queued: MutationRecord[] = [], due = 0;
+  const look = (): void => {
+    due = 0;
+    const records = queued.splice(0);
+    if (records.some((r) => (r.type === "attributes" ? boxy(r.target) || (r.target as Element).matches(".li-caption") : [...r.addedNodes, ...r.removedNodes].some(boxy)))) sync();
+  };
+  // A box that comes is framed at once, before it is painted (a panel redrawn for a picked copy
+  // brings new boxes: framed a tick later, they blinked); the rest waits for the look.
+  const brings = (r: MutationRecord): boolean => r.type === "childList" && [...r.addedNodes].some((n) => n instanceof Element && (n.matches(BOXES) || !!n.querySelector(BOXES)));
+  const mo = new MutationObserver((records) => {
+    if (records.some(brings)) { sync(); return; }
+    queued.push(...records);
+    if (!due) due = window.setTimeout(look, 100);
+  });
+  mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  return () => {
+    mo.disconnect();
+    if (due) clearTimeout(due);
+    for (const off of frames.values()) off();
+    frames.clear();
+  };
 }
 
 function start(): void {

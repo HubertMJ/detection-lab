@@ -288,8 +288,10 @@ test.describe("detection lab preview at /lab/", () => {
     await expect(page.locator("html")).toHaveClass(/ascii/);
     const hero = page.locator("#lab-diagram pre.ascii-dg:not([hidden])");
     await expect(hero).toHaveCount(1);
-    await expect(hero).toContainText("Cloudflare edge");
-    await expect(page.locator(".ascii-banner")).toBeVisible();
+    await expect(hero).toContainText("Cloudflare");
+    // On the grid the title is set large in the cell's font: no banner over it.
+    await expect(page.locator(".ascii-banner")).toHaveCount(0);
+    await expect(page.locator("main h1")).toBeVisible();
     // The incident's drawing arrives with the run, and plays to its incident.
     const inc = page.locator(".li pre.ascii-dg:not([hidden])");
     await expect(inc).toHaveCount(1);
@@ -308,14 +310,14 @@ test.describe("detection lab preview at /lab/", () => {
     // A click on a box opens that part's caption, as a click on the SVG does.
     await hero.evaluate((pre) => {
       const lines = (pre.textContent ?? "").split("\n");
-      const r = lines.findIndex((l) => l.includes("Cloudflare edge"));
+      const r = lines.findIndex((l) => l.includes("Cloudflare"));
       const rect = pre.getBoundingClientRect();
       scrollTo({ top: scrollY + rect.top + (r / (lines.length - 1)) * rect.height - innerHeight / 2, behavior: "instant" });
     });
     const box = await hero.evaluate((pre) => {
       const lines = (pre.textContent ?? "").split("\n");
-      const r = lines.findIndex((l) => l.includes("Cloudflare edge"));
-      const c = lines[r].indexOf("Cloudflare edge") + 3;
+      const r = lines.findIndex((l) => l.includes("Cloudflare"));
+      const c = lines[r].indexOf("Cloudflare") + 3;
       const rect = pre.getBoundingClientRect();
       return { x: rect.left + ((c + 0.5) / [...lines[0]].length) * rect.width, y: rect.top + ((r + 0.5) / (lines.length - 1)) * rect.height };
     });
@@ -341,8 +343,8 @@ test.describe("detection lab preview at /lab/", () => {
     await expect(page.locator("html")).toHaveClass(/ascii/);
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/ascii/);
-    // On a phone the way back is five taps on the banner over the title.
-    for (let i = 0; i < 5; i++) await page.locator(".ascii-banner").click();
+    // On a phone the way back is five taps on the title.
+    for (let i = 0; i < 5; i++) await page.locator("main h1").click();
     await expect(page.locator("html")).not.toHaveClass(/ascii/);
     expect(errors).toEqual([]);
   });

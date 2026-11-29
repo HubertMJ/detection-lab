@@ -24,11 +24,11 @@ export function mountLab(root: HTMLElement, data: unknown): void {
   let mode: LabMode = "renamed";
 
   const live = h("p", { class: "visually-hidden", "aria-live": "polite", "aria-atomic": "true" });
-  const copyEl = h("div", { class: "lab-copy-card" });
-  const rulesEl = h("div", { class: "lab-rules" });
+  const copyEl = h("div", { class: "lab-copy-card", "data-title": "the latest copy" });
+  const rulesEl = h("div", { class: "lab-rules", "data-title": "what opensearch made of it" });
   const outcomeEl = h("div", { class: "lab-outcome" });
   const takeawayEl = h("p", { class: "lab-takeaway" });
-  const coverageEl = h("div", { class: "lab-coverage" });
+  const coverageEl = h("div", { class: "lab-coverage", "data-title": "ground truth against findings" });
   const buttons = d.variants.map((v) =>
     h("button", { type: "button", class: "btn btn--ghost btn--small lab-picker__btn", "data-n": v.n, "aria-label": `Copy #${v.n}` }, `#${v.n}`),
   );
@@ -208,7 +208,7 @@ function outcome(d: LabReplay, s: LabState): HTMLElement[] {
     ),
     h(
       "div",
-      { class: "lab-incident", "data-open": String(incidentAt !== null) },
+      { class: "lab-incident", "data-open": String(incidentAt !== null), "data-title": "incident" },
       incidentAt !== null
         ? [
             h("p", { class: "lab-incident__title" }, h("span", { class: "tag tag--detect" }, "Incident"), ` One incident: ${s.ran} copies, ${s.hosts.length} ${s.hosts.length === 1 ? "host" : "hosts"}`),
