@@ -167,6 +167,8 @@ test.describe("the detection lab in ASCII mode", () => {
 
   test("a run on the isolated VM on a desktop: the incident drawing on the axis, every frame its box, at 1280, 1440, 1920 and 2560", async ({ page }) => {
     test.skip(test.info().project.name !== "desktop", "one profile is enough for the desktop widths");
+    // Four widths, each a full run of the incident: more than the default 30 s on a slow CI runner.
+    test.setTimeout(60_000);
     await checkLayout(page, DESKTOPS, true);
   });
 
