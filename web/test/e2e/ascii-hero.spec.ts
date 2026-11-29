@@ -260,12 +260,13 @@ test.describe("the hero's scene in ASCII mode", () => {
   test("it comes and goes with the mode, and leaves the normal hero as it was", async ({ page }) => {
     test.skip(test.info().project.name !== "desktop", "no scene on a phone");
     await page.goto("/lab/");
-    await expect(page.locator(".lab-scene")).toHaveCount(0);
+    // The normal look's own scene is in the hero's card (normal-scene.spec.ts); the mode's is the head's.
+    await expect(page.locator(".lab-hero__head > .lab-scene")).toHaveCount(0);
     const before = await page.locator(".lab-hero").boundingBox();
     await page.keyboard.type("ascii");
     await expect(page.locator(".lab-scene__scene")).toBeVisible();
     await page.keyboard.type("ascii");
-    await expect(page.locator(".lab-scene")).toHaveCount(0);
+    await expect(page.locator(".lab-hero__head > .lab-scene")).toHaveCount(0);
     expect(await page.evaluate(() => ({ held: document.documentElement.classList.contains("ascii-held"), rows: document.querySelector<HTMLElement>(".lab-hero__head")!.style.getPropertyValue("--scene-rows") }))).toEqual({ held: false, rows: "" });
     expect(await page.locator(".lab-hero").boundingBox()).toEqual(before);
   });
