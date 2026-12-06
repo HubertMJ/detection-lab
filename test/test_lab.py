@@ -284,6 +284,31 @@ class SAParserTest(unittest.TestCase):
         raw_findings, _ = self._raw()
         self.assertEqual(v.parse_sa_findings(raw_findings, other), [])
 
+    def test_unreadable_finding_documents_are_skipped(self):
+        # Security Analytics returns found: false and an empty document when it cannot re-read the
+        # matched document (its index rolled over or was deleted). The nightly runner died on one
+        # (JSONDecodeError); such findings are skipped by the run filter and by the parser.
+        raw_findings, _ = self._raw()
+        good = raw_findings["findings"]
+        unreadable = [
+            {"document_list": [{"index": ".ds-sdp-lab-000001", "id": "x", "found": False, "document": ""}]},
+            {"document_list": [{"index": ".ds-sdp-lab-000001", "id": "y", "found": True, "document": "not json"}]},
+            {"document_list": [{"index": ".ds-sdp-lab-000001", "id": "z", "found": True, "document": "[1, 2]"}]},
+            {"document_list": [{"index": ".ds-sdp-lab-000001", "id": "w"}]},
+            {"document_list": []},
+            {},
+        ]
+        mixed = {"findings": unreadable[:3] + good + unreadable[3:]}
+        with mock.patch.object(g, "GAP_S", self.CAPTURE_GAP_S):
+            _, run_doc = g.generate(4, ["ws1.lab.local", "ws2.lab.local"],
+                                    "198.51.100.10", 8080, RAW_START, RAW_RUN_ID, "generated")
+        self.assertEqual(r._run_findings(mixed, RAW_RUN_ID), r._run_findings(raw_findings, RAW_RUN_ID))
+        self.assertTrue(r._run_findings(raw_findings, RAW_RUN_ID))
+        self.assertTrue(v.parse_sa_findings(raw_findings, run_doc))
+        self.assertEqual(v.parse_sa_findings(mixed, run_doc), v.parse_sa_findings(raw_findings, run_doc))
+        for f in unreadable:
+            self.assertIsNone(v.finding_doc(f))
+
 
 # The exact environment contract run.py consumes. Its authoritative counterpart
 # is cluster/infra/lab/cronjob.yaml in the self-defending-portfolio repository (a

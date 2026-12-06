@@ -155,8 +155,8 @@ def _run_findings(raw_findings: dict, run_id: str) -> list:
     """The raw findings whose matched document belongs to this run."""
     out = []
     for finding in raw_findings.get("findings", []):
-        docs = finding.get("document_list") or []
-        if docs and json.loads(docs[0]["document"]).get("lab", {}).get("run_id") == run_id:
+        doc = validate.finding_doc(finding)
+        if doc is not None and doc.get("lab", {}).get("run_id") == run_id:
             out.append(finding)
     return out
 
@@ -354,7 +354,7 @@ def main_vm(args, ctx: ssl.SSLContext) -> int:
         raw_findings = _get_json(args.endpoint, vm_findings_path(run_doc), ctx)
         raw_alerts = _run_window_alerts(_get_json(args.endpoint, alerts_path, ctx), run_doc)
         mine = _run_findings(raw_findings, run_id)
-        caught = {json.loads(f["document_list"][0]["document"]).get("lab", {}).get("variant") for f in mine}
+        caught = {validate.finding_doc(f).get("lab", {}).get("variant") for f in mine}
         powered_off = "poweroff_requested" in markers
         stable = stable + 1 if (powered_off and len(mine) == last_count) else 0
         last_count = len(mine)
