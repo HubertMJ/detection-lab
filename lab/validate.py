@@ -73,10 +73,9 @@ def parse_sa_findings(raw_findings: dict, run_doc: dict) -> list[dict]:
     variant_ns = {v["n"] for v in run_doc["variants"]}
     detections = []
     for finding in raw_findings.get("findings", []):
-        docs = finding.get("document_list") or []
-        if not docs:
+        doc = finding_doc(finding)
+        if doc is None:
             continue
-        doc = json.loads(docs[0]["document"])
         lab = doc.get("lab", {})
         variant = lab.get("variant")
         if lab.get("run_id") != run_id or variant not in variant_ns:
@@ -88,6 +87,24 @@ def parse_sa_findings(raw_findings: dict, run_doc: dict) -> list[dict]:
         detections.append({"rule": rule, "variant": variant,
                            "at": _iso_from_epoch_ms(finding["timestamp"])})
     return detections
+
+
+def finding_doc(finding: dict) -> dict | None:
+    """The matched document of a Security Analytics finding, or None when it cannot be read.
+
+    Security Analytics re-reads the matched document when findings are searched; when it cannot (the
+    backing index was rolled over or deleted by ISM, or is briefly unavailable) the entry says
+    found: false and document is an empty string. Such a finding can belong to no run we can tell,
+    so it is skipped rather than allowed to stop the run (the nightly lab-runner died on one with
+    JSONDecodeError on 2026-12-05 and 2026-12-06)."""
+    docs = finding.get("document_list") or []
+    if not docs or docs[0].get("found") is False:
+        return None
+    try:
+        doc = json.loads(docs[0].get("document") or "")
+    except (TypeError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
 
 
 def _beacon_rule_id(run_doc: dict) -> str | None:
